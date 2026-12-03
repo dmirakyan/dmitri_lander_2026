@@ -9,6 +9,7 @@ on:
       - 'assets/**'
       - 'blog/**'
       - 'book/**'
+      - 'broadway/**'
       - 'dates/**'
       - 'clara/**'
       - 'invest/**'
@@ -19,6 +20,7 @@ on:
       - 'admin/admin.js'
       - 'tools/build-site.mjs'
       - 'tools/content/**'
+      - 'worker/broadway.mjs'
       - 'worker/content-gallery.mjs'
       - 'worker/content-media.json'
       - 'worker/index.js'
@@ -55,7 +57,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: d68925a3a5c8f5a72bd103cc8d4c1135
       - name: Verify deployed pages
         run: |
-          for path in / /blog/ /book/ /dates/ /admin/ /clara/ /invest/ /content/; do
+          for path in / /blog/ /book/ /broadway/ /dates/ /admin/ /clara/ /invest/ /content/; do
             curl --fail --silent --show-error --retry 3 --output /dev/null \
               "https://dmitri-lander.dmitri-d68.workers.dev${path}"
           done

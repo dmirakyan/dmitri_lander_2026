@@ -6,12 +6,13 @@ const links = [
   ['Investments', 'https://dmitri.im/invest/'],
   ['Date ideas', 'https://dmitri.im/dates/'],
   ['Writing', 'https://dmitri.im/twitter/'],
-  ['Broadway', 'https://dmitri.im/admin/#connect'],
+  ['Broadway', 'https://dmitri.im/broadway/'],
 ];
 const pages = [
   ['admin/index.html', 'admin/admin.css', 'Admin'],
   ['invest/index.html', 'invest/style.css', 'Investments'],
   ['dates/index.html', 'dates/dates.css', 'Date ideas'],
+  ['broadway/index.html', 'broadway/style.css', 'Broadway'],
   ['admin/twitter/index.html', 'admin/twitter/style.css', 'Writing'],
 ];
 const css = '/* ADMIN NAV START */\n' + await readFile(new URL('tools/admin-nav/nav.css', root), 'utf8') + '/* ADMIN NAV END */';

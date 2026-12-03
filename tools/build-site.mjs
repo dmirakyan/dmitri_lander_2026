@@ -8,7 +8,7 @@ const output = path.join(root, '_site');
 // must never be included in the upload, even if new folders are added later.
 const publicPaths = [
   'index.html', 'robots.txt', 'sitemap.xml',
-  'assets', 'blog', 'book', 'dates', 'clara', 'invest', '_headers',
+  'assets', 'blog', 'book', 'broadway', 'dates', 'clara', 'invest', '_headers',
   'content/index.html', 'content/style.css', 'content/gallery.js', 'content/references.js',
   'content/michaela/stories.js', 'content/hinge/stories.js',
   'admin/index.html', 'admin/admin.css', 'admin/admin.js',

@@ -18,6 +18,8 @@
   "assets": {
     "binding": "ASSETS",
     "run_worker_first": [
+      "/broadway",
+      "/broadway/api/*",
       "/content",
       "/content/*",
       "/twitter",
@@ -36,6 +38,10 @@
       {
         "name": "JOBS_APPLICATIONS",
         "class_name": "JobsApplication"
+      },
+      {
+        "name": "BROADWAY_STATE",
+        "class_name": "BroadwayState"
       }
     ]
   },
@@ -44,6 +50,12 @@
       "tag": "jobs-v1",
       "new_sqlite_classes": [
         "JobsApplication"
+      ]
+    },
+    {
+      "tag": "broadway-v1",
+      "new_sqlite_classes": [
+        "BroadwayState"
       ]
     }
   ],

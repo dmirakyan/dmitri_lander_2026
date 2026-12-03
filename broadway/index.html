@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Broadway · Dmitri</title>
+  <link rel="stylesheet" href="/broadway/style.css">
+  <script src="/broadway/app.js" defer></script>
+</head>
+<body>
+<!-- ADMIN NAV START -->
+<div class="tool-bar"><a class="tool-home" href="https://dmitri.im/" aria-label="Dmitri homepage">Dmitri<span class="tool-colors" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a><nav class="tool-nav" aria-label="Admin tools"><a href="https://dmitri.im/admin/">Admin</a><a href="https://dmitri.im/invest/">Investments</a><a href="https://dmitri.im/dates/">Date ideas</a><a href="https://dmitri.im/twitter/">Writing</a><a href="https://dmitri.im/broadway/" aria-current="page">Broadway</a></nav></div>
+<!-- ADMIN NAV END -->
+<div class="shell">
+  <header>
+    <a href="/">dmitri.im</a>
+    <span id="access-label">BROADWAY</span>
+  </header>
+  <main>
+    <section class="intro">
+      <div>
+        <p class="eyebrow">A LITTLE MORE THEATER</p>
+        <h1>Broadway, on autopilot.</h1>
+        <p class="lede">Gemini-driven local browser automation via dot-relay. Live status, entries, and preferences.</p>
+      </div>
+      <div class="marquee" aria-hidden="true">B<span>★</span></div>
+    </section>
+
+    <div id="notice" role="status" hidden></div>
+
+    <div id="workspace" hidden>
+      <section class="control panel">
+        <div>
+          <p class="eyebrow">AUTOMATION</p>
+          <h2 id="runner-state">Checking…</h2>
+          <p id="runner-detail">Loading runner status.</p>
+        </div>
+        <button id="toggle" data-owner class="switch" role="switch" aria-checked="false" aria-label="Automatic lottery entries"><span></span></button>
+      </section>
+
+      <div class="actions">
+        <button data-owner id="inspect" class="secondary">Check all providers (read-only)</button>
+        <button data-owner id="run">Run entries now</button>
+        <button data-owner id="logout" class="text-button">Public view</button>
+        <span id="schedule"></span>
+      </div>
+
+      <section>
+        <div class="section-title">
+          <h2>Every part of the flow</h2>
+          <span id="heartbeat"></span>
+        </div>
+        <div id="flows" class="flow-grid"></div>
+      </section>
+
+      <section class="panel consent">
+        <div class="checkmark">✓</div>
+        <div>
+          <h2>Standing permission &amp; safety guardrails.</h2>
+          <p>Enters eligible free NYC Broadway lotteries, accepts required terms, and handles CAPTCHA challenges (checkbox first, 2Captcha fallback). Never purchases tickets or claims paid wins. Every batch emails a report to your inbox.</p>
+          <p class="muted" id="runner-meta">Powered by Gemini + local Playwright on your always-on Mac.</p>
+        </div>
+      </section>
+
+      <details class="panel" open>
+        <summary id="upcoming-title">Upcoming confirmed entries</summary>
+        <div id="upcoming"></div>
+      </details>
+
+      <section>
+        <div class="section-title">
+          <h2>Recent batches</h2>
+          <span>Confirmed entries are counted separately from skipped, closed, and blocked items.</span>
+        </div>
+        <div id="runs" class="panel"><p class="muted">No batches synced yet.</p></div>
+      </section>
+
+      <details data-owner class="panel">
+        <summary>Availability &amp; preferences</summary>
+        <p>Changes sync to your Mac runner within a minute and apply on the next run. Times are Eastern.</p>
+        <form id="preferences-form">
+          <div class="settings-grid">
+            <label>Tickets per entry
+              <select name="ticket_count">
+                <option value="2">2 tickets</option>
+                <option value="1">1 ticket</option>
+              </select>
+            </label>
+            <label>Maximum price per ticket, including fees ($)
+              <input name="max_price_per_ticket_usd" type="number" min="1" max="1000" step="0.01" value="100" required>
+            </label>
+            <label>Weekday earliest start (Eastern)
+              <input name="weekday_start" type="time" value="18:00" required>
+            </label>
+            <div class="check-group">
+              <label class="checkbox"><input name="weekend_matinees" type="checkbox" checked> Weekend matinees</label>
+              <label class="checkbox"><input name="weekend_evenings" type="checkbox" checked> Weekend evenings</label>
+              <label class="checkbox"><input name="next_day_allowed" type="checkbox" checked> Next-day performances</label>
+              <label class="checkbox"><input name="skip_trips_away" type="checkbox" checked> Skip dates when away from NYC</label>
+              <label class="checkbox"><input name="skip_ordinary_conflicts" type="checkbox"> Skip ordinary calendar overlaps</label>
+            </div>
+            <label class="wide">Unavailable dates (one inclusive range per line: YYYY-MM-DD / YYYY-MM-DD)
+              <textarea name="blackouts" rows="4" placeholder="2026-12-24 / 2026-12-26"></textarea>
+            </label>
+            <label class="wide">Shows to prioritize (one per line)
+              <textarea name="prioritized" rows="3" placeholder="Any show is welcome"></textarea>
+            </label>
+            <label class="wide">Shows to exclude (one per line)
+              <textarea name="excluded" rows="4" placeholder="The Book of Mormon"></textarea>
+            </label>
+          </div>
+          <button type="submit">Save preferences</button>
+        </form>
+      </details>
+    </div>
+  </main>
+  <footer>
+    Built for your evenings in New York.
+    <span>No purchases. No duplicate entries. Clear outcomes.</span>
+  </footer>
+</div>
+</body>
+</html>
