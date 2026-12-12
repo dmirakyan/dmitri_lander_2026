@@ -1,0 +1,187 @@
+(() => {
+  if (typeof draftCard !== 'function' || typeof originalSource !== 'function') return;
+  const byId = id => document.getElementById(id);
+  function node(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+  let indexed, drafts, sources, jobs, dateFormat;
+  function indexWorkspace() {
+    if (indexed === state) return;
+    indexed = state;
+    drafts = new Map(state.drafts.map(d => [d.id, d]));
+    sources = new Map(state.sources.map(s => [s.id, s]));
+    jobs = new Map((state.redraft_jobs || []).map(j => [j.id, j]));
+    dateFormat = new Intl.DateTimeFormat('en-US', {
+      timeZone: state.settings.timezone, month: 'short', day: 'numeric', year: 'numeric'
+    });
+  }
+  function date(value) {
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) value += 'T12:00:00Z';
+    return Number.isFinite(Date.parse(value)) ? dateFormat.format(new Date(value)) : '';
+  }
+  function byline(draft) {
+    const line = node('div', '', 'writing-byline');
+    const written = draft.provenance?.written_at || draft.created_at;
+    const label = draft.provenance?.written_at ? 'Written ' : 'First saved ';
+    const time = node('time', date(written) ? label + date(written) : 'Writing date unavailable');
+    if (date(written)) time.dateTime = written;
+    const model = draft.provenance?.model || draft.writing_model;
+    const family = draft.provenance?.model_family;
+    line.append(time, node('span', model ? 'Model · ' + model : family ? 'Model · ' + family + ' (version not recorded)' : 'Model not recorded'));
+    return line;
+  }
+  function quote(text, label) {
+    const box = node('div', '', 'writing-quote');
+    const block = node('blockquote', text);
+    box.append(block);
+    const limit = 320;
+    if (text.length <= limit) return box;
+    const prefix = text.slice(0, limit).replace(/\s+\S*$/, '').trimEnd() || text.slice(0, limit);
+    block.textContent = prefix + '…';
+    const toggle = node('button', 'Read full ' + label, 'text-button writing-expand');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.onclick = () => {
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(open));
+      block.textContent = open ? text : prefix + '…';
+      toggle.textContent = open ? 'Show less' : 'Read full ' + label;
+    };
+    box.append(toggle);
+    return box;
+  }
+  function publicLink(label, value) {
+    try {
+      const url = new URL(value);
+      if (url.protocol !== 'https:' || url.username || url.password) return node('span', label);
+      const link = node('a', label);
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      return link;
+    } catch { return node('span', label); }
+  }
+  function sourceEntry(container, label, text, url, author, published, type) {
+    const entry = node('div', '', 'writing-source');
+    const header = node('div', '', 'writing-source-heading');
+    header.append(node('strong', label));
+    if (url) header.append(publicLink(author || 'Open original ↗', url));
+    else if (author) header.append(node('span', author));
+    if (date(published)) header.append(node('span', date(published)));
+    entry.append(header);
+    if (text) entry.append(quote(text, type));
+    container.append(entry);
+  }
+  function sourceEntries(container, source, seen) {
+    const metrics = json(source.metrics);
+    const emit = (label, text, url, author, at, type, id) => {
+      const key = id || url || source.id;
+      if (seen.has(key)) return;
+      seen.add(key);
+      sourceEntry(container, label, text, url, author, at, type);
+    };
+    if (source.kind === 'pattern' && Array.isArray(metrics.examples) && metrics.examples.length) {
+      for (const e of metrics.examples) {
+        if (e.text) emit('Source tweet', e.text, e.url, e.handle ? '@' + e.handle.replace(/^@/, '') : '', e.posted_at, 'tweet');
+      }
+      return;
+    }
+    const original = source.original_content;
+    if (source.kind === 'tweet') {
+      const handle = original?.author?.handle || state.people.find(p => p.id === source.person_id)?.handle;
+      emit(original?.text ? (original.text_status === 'partial' ? 'Source tweet excerpt' : 'Source tweet') : 'Original tweet',
+        original?.text, source.url, handle ? '@' + handle : '', original?.posted_at || metrics.posted_at, 'tweet');
+      if (!original?.text && source.text) sourceEntry(container, 'Saved source note', source.text, '', '', '', 'note');
+      for (const [key, label] of [['quoted_post', 'Quoted tweet'], ['parent_post', 'In reply to']]) {
+        const item = original?.[key];
+        if (item?.text) emit(label, item.text, item.id ? 'https://x.com/i/status/' + item.id : '', item.author?.handle ? '@' + item.author.handle : '', item.posted_at, 'tweet', key + ':' + (item.id || source.id));
+      }
+    } else if (source.kind === 'imessage') {
+      emit('Source message', original?.text || source.text, '', '', metrics.posted_at, 'message');
+    } else if (source.kind === 'essay') {
+      emit(original?.text ? 'Source essay' : source.excerpt ? 'Saved essay excerpt' : 'Original essay', original?.text || source.excerpt,
+        source.url, source.title, '', 'passage');
+      if (!original?.text && !source.excerpt && source.text) sourceEntry(container, 'Saved source note', source.text, '', '', '', 'note');
+    } else {
+      emit('Source summary', source.text, source.url, metrics.outlet || source.title, metrics.published_at, 'summary');
+    }
+  }
+  function trail(draft) {
+    const info = node('section', '', 'writing-trail');
+    const prov = draft.provenance || {};
+    const parent = drafts.get(draft.parent_id);
+    const job = jobs.get(draft.redraft_job_id);
+    const ids = [...new Set([draft.source_id || parent?.source_id, ...(prov.source_ids || [])].filter(Boolean))];
+    const linked = ids.map(id => sources.get(id)).filter(Boolean);
+    const pattern = linked.find(s => s.kind === 'pattern');
+    const message = !linked.length && draft.notes?.match(/^Claude draft from your iMessages \((\d{4}-\d{2}-\d{2})\)\.\s*Your original words:\s*([\s\S]+)$/);
+    const basis = prov.basis || (job ? job.feedback : pattern
+      ? pattern.text.split('\n\nRecent tweet examples:')[0]
+      : message ? 'Adapted from your saved message.' : draft.notes);
+    info.append(node('h3', 'How it was written'));
+    if (basis) {
+      if (job && !prov.basis) info.append(node('strong', 'Feedback used for this rewrite'));
+      info.append(node('p', basis, 'writing-basis'));
+    }
+    else if (parent) info.append(node('p', 'A new version of the earlier draft below.'));
+    else if (linked.length) info.append(node('p', 'The saved source for this draft is shown below.'));
+    else info.append(node('p', 'No source or writing note was saved for this draft.'));
+    if (job?.original_text || parent?.text) sourceEntry(info, 'Earlier draft', job?.original_text || parent.text, '', '', '', 'draft');
+    if (message) sourceEntry(info, 'Source message excerpt', message[2], '', '', message[1], 'message');
+    const seen = new Set();
+    for (const source of linked) sourceEntries(info, source, seen);
+    return info;
+  }
+
+  const baseCard = draftCard;
+  draftCard = function(draft, options) {
+    const card = baseCard(draft, options);
+    indexWorkspace();
+    const header = card.querySelector(':scope > .draft-top');
+    header?.after(byline(draft));
+    header?.querySelector('.reference-link')?.remove();
+    card.querySelector(':scope > .draft-actions')?.after(trail(draft));
+    return card;
+  };
+  const baseSource = originalSource;
+  originalSource = function(source) {
+    if (source.original_content?.text || !['tweet', 'essay'].includes(source.kind)) return baseSource(source);
+    indexWorkspace();
+    const content = node('div', '', 'reference-content');
+    sourceEntries(content, source, new Set());
+    return content;
+  };
+  const sourceForm = byId('source-form');
+  const sourceText = sourceForm?.elements.namedItem('text');
+  if (sourceText) {
+    const label = sourceText.closest('label');
+    if (label?.firstChild?.nodeType === Node.TEXT_NODE) label.firstChild.textContent = 'Original post or essay text';
+    const format = document.createElement('input');
+    format.type = 'hidden';
+    format.name = 'source_text_kind';
+    format.value = 'verbatim';
+    sourceForm.append(format);
+  }
+  for (const [dialogId, idField, targetSelector] of [
+    ['draft-dialog', 'draft-id', '.dialog-heading'],
+    ['approve-dialog', 'approve-id', '#approve-text']
+  ]) {
+    const dialog = byId(dialogId);
+    new MutationObserver(() => {
+      if (!dialog.open || !state) return;
+      indexWorkspace();
+      dialog.querySelector('.writing-dialog-byline')?.remove();
+      const draft = drafts.get(byId(idField).value);
+      if (!draft) return;
+      const line = byline(draft);
+      line.classList.add('writing-dialog-byline');
+      const target = dialog.querySelector(targetSelector);
+      if (dialogId === 'approve-dialog') target.before(line);
+      else target.after(line);
+    }).observe(dialog, {attributes:true, attributeFilter:['open']});
+  }
+  if (typeof state !== 'undefined' && state) render();
+})();

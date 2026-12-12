@@ -1,0 +1,31 @@
+.writing-byline, .writing-source-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 14px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.writing-byline { margin: 2px 0 10px; }
+.writing-trail { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.writing-trail h3 { font: 600 13px/1.5 Inter, sans-serif; margin: 0 0 4px; }
+.writing-trail p, .writing-source { margin: 4px 0 10px; font-size: 14px; }
+.writing-basis, .writing-quote blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.writing-source { margin-top: 12px; }
+.writing-source-heading { gap: 2px 10px; }
+.writing-source-heading strong { color: var(--ink); }
+.writing-source-heading a { color: var(--magenta); }
+.writing-quote blockquote {
+  margin: 5px 0 0;
+  padding: 2px 0 2px 12px;
+  border-inline-start: 2px solid var(--line);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.writing-expand { padding: 4px 8px; font-size: 12px; text-decoration: underline; }
+.writing-dialog-byline { margin-block: 10px; }
+@media(max-width: 760px) {
+  .writing-source-heading a, .writing-expand { display: inline-flex; align-items: center; min-height: 44px; }
+  .writing-source-heading { align-items: center; }
+}
