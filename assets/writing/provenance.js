@@ -78,7 +78,8 @@
   function sourceEntries(container, source, seen) {
     const metrics = json(source.metrics);
     const emit = (label, text, url, author, at, type, id) => {
-      const key = id || url || source.id;
+      const postId = typeof url === 'string' && url.match(/^https:\/\/(?:www\.)?(?:x|twitter)\.com\/\w+\/status\/(\d+)(?:[/?#]|$)/i)?.[1];
+      const key = id || (postId ? 'tweet:' + postId : url || source.id);
       if (seen.has(key)) return;
       seen.add(key);
       sourceEntry(container, label, text, url, author, at, type);
@@ -118,7 +119,8 @@
     const linked = ids.map(id => sources.get(id)).filter(Boolean);
     const pattern = linked.find(s => s.kind === 'pattern');
     const message = !linked.length && draft.notes?.match(/^Claude draft from your iMessages \((\d{4}-\d{2}-\d{2})\)\.\s*Your original words:\s*([\s\S]+)$/);
-    const basis = prov.basis || (job ? job.feedback : pattern
+    const patternNote = pattern && (!draft.notes || draft.notes === 'Recent-tweet pattern candidate. Review before approval.');
+    const basis = prov.basis || (job ? job.feedback : patternNote
       ? pattern.text.split('\n\nRecent tweet examples:')[0]
       : message ? 'Adapted from your saved message.' : draft.notes);
     info.append(node('h3', 'How it was written'));
@@ -132,7 +134,8 @@
     if (job?.original_text || parent?.text) sourceEntry(info, 'Earlier draft', job?.original_text || parent.text, '', '', '', 'draft');
     if (message) sourceEntry(info, 'Source message excerpt', message[2], '', '', message[1], 'message');
     const seen = new Set();
-    for (const source of linked) sourceEntries(info, source, seen);
+    const completeTweets = linked.filter(s => s.kind === 'tweet' && s.original_content?.text_status === 'complete');
+    for (const source of [...completeTweets, ...linked.filter(s => !completeTweets.includes(s))]) sourceEntries(info, source, seen);
     return info;
   }
 
