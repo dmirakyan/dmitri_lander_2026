@@ -1,0 +1,152 @@
+/* This sheet is loaded by the writing room at phone widths. */
+:root {
+  --review-gutter: clamp(12px, 4vw, 24px);
+}
+
+.tool-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px var(--review-gutter);
+}
+.tool-bar .tool-home { margin: 0; }
+.tool-bar .tool-nav {
+  min-width: 0;
+  flex: 1;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 16px;
+}
+.tool-bar .tool-nav a { flex: none; min-height: 44px; }
+body > header { padding: 6px var(--review-gutter); row-gap: 0; }
+.tabs { padding-inline: var(--review-gutter); }
+.workspace main { padding: 14px var(--review-gutter) 56px; }
+
+.feed-heading {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 12px;
+}
+.feed-heading h1 { font-size: 26px; }
+.feed-heading #selection-count { margin-inline-end: auto; }
+.review-filter-toggle { min-height: 44px; padding: 8px 12px; }
+.review-filter-toggle::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px 9px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.review-filter-toggle[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+  margin-bottom: 0;
+}
+.feed-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.feed-toolbar label { min-width: 0; }
+
+#drafts .draft { padding: 12px var(--review-gutter) 14px; }
+#drafts .version-list > .draft { padding-inline: 0; }
+#drafts .draft-top { flex-wrap: wrap; gap: 4px 10px; }
+#drafts .draft-top button { min-height: 44px; min-width: 44px; }
+#drafts .tweet { margin: 6px 0 16px; line-height: 1.5; }
+#drafts .draft-actions { gap: 4px 8px; }
+#drafts .draft-actions button { min-width: 44px; min-height: 44px; }
+#drafts .draft-actions .text-button { flex: 1 1 0; margin: 0; padding-inline: 4px; }
+#drafts .draft-actions > button:not(.text-button):not(.secondary) {
+  flex: 0 0 100%;
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.queue-heading { flex-wrap: wrap; gap: 6px 8px; }
+.queue-heading > div:first-child { margin-inline-end: auto; }
+.review-drafts-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  color: white;
+  background: var(--cyan);
+  text-decoration: none;
+  font-weight: 600;
+}
+.review-drafts-link:hover { background: var(--magenta); color: white; }
+.review-drafts-link:not([hidden]) + #queue-new {
+  color: var(--ink);
+  background: white;
+  border-color: var(--line);
+}
+.queue-item-footer > button, .queue-handle { min-width: 44px; }
+
+#approve-dialog.review-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  inset: auto 0 0;
+  margin: 0 auto;
+  padding: 0;
+  width: 100%;
+  max-width: 42rem;
+  max-height: calc(100vh - 8px);
+  max-height: calc(100dvh - max(8px, env(safe-area-inset-top)));
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
+}
+.review-sheet #approve-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.review-sheet .dialog-heading {
+  flex: none;
+  padding: 6px var(--review-gutter);
+  border-bottom: 1px solid var(--line);
+}
+.review-sheet .dialog-heading h2 { font-size: 21px; }
+.review-sheet .close { min-width: 44px; min-height: 44px; }
+.review-sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 6px var(--review-gutter) 14px;
+}
+.review-sheet-body .tweet { margin: 10px 0; }
+.review-sheet-body .image-previews:empty { display: none; }
+.review-sheet-body label { margin: 14px 0; }
+.review-sheet-body input, .review-sheet-body select { min-height: 44px; font-size: 16px; }
+.review-sheet-footer {
+  flex: none;
+  padding: 8px var(--review-gutter) max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+.review-sheet-footer button { width: 100%; min-height: 48px; font-size: 16px; }
+.review-sheet > .dialog-error {
+  flex: none;
+  max-height: 20vh;
+  overflow: auto;
+  margin: 0;
+  padding: 8px var(--review-gutter);
+}
+
+#message.review-receipt {
+  position: fixed;
+  z-index: 20;
+  inset: auto var(--review-gutter) max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 2px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: white;
+}
+.review-receipt a { display: inline-flex; align-items: center; min-height: 44px; color: white; }

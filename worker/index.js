@@ -23,7 +23,18 @@ export default {
       headers.delete('Host');
       try{
         const response=await fetch(upstream,{method:request.method,headers,body:['GET','HEAD'].includes(request.method)?undefined:request.body,redirect:'manual'});
-        const result=new Response(response.body,response);result.headers.set('Cache-Control','no-store');result.headers.set('X-Robots-Tag','noindex, nofollow');return result;
+        const result=new Response(response.body,response);
+        result.headers.set('Cache-Control','no-store');
+        result.headers.set('X-Robots-Tag','noindex, nofollow');
+        if (url.pathname === '/twitter/' && request.method === 'GET' && result.status === 200 &&
+            result.headers.get('Content-Type')?.startsWith('text/html')) {
+          return new HTMLRewriter().on('head', {
+            element(head) {
+              head.append('<link id="writing-review-styles" rel="stylesheet" href="/assets/writing/review.css" media="(max-width: 760px), (pointer: coarse) and (max-height: 500px)"><script defer src="/assets/writing/review.js"></script>', {html: true});
+            }
+          }).transform(result);
+        }
+        return result;
       }catch{return Response.json({error:'Writing is temporarily unavailable. Your text is still in the editor.'},{status:503});}
     }
     return env.ASSETS.fetch(request);
