@@ -161,6 +161,69 @@
     else dialog.showModal();
   }
 
+  function promptData(draft) {
+    const raw = draft.provenance?.prompt;
+    if (typeof raw === 'string' && raw.trim()) return {raw, meta: [], sections: [{label: 'Prompt', text: raw}]};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const meta = [];
+    if (typeof raw.archetype === 'string' && raw.archetype.trim()) meta.push('Archetype · ' + raw.archetype.trim());
+    if (typeof raw.format === 'string' && raw.format.trim()) meta.push('Format · ' + raw.format.trim());
+    const labels = [
+      ['system', 'System / Voice rules'],
+      ['writer', 'Writer prompt'],
+      ['reviewer', 'Reviewer prompt'],
+      ['notes', 'Prompt notes']
+    ];
+    const sections = labels
+      .filter(([key]) => typeof raw[key] === 'string' && raw[key].trim())
+      .map(([key, label]) => ({label, text: raw[key]}));
+    if (!meta.length && !sections.length) return null;
+    return {raw, meta, sections};
+  }
+  function promptCopyText(parsed) {
+    const parts = [];
+    if (parsed.meta.length) parts.push(parsed.meta.join(' · '));
+    for (const section of parsed.sections) parts.push('## ' + section.label + '\n' + section.text);
+    return parts.join('\n\n');
+  }
+  function openPromptDialog(draft) {
+    indexWorkspace();
+    const parsed = promptData(draft);
+    const dialog = byId('reference-dialog');
+    const preview = byId('reference-preview');
+    if (!parsed || !dialog || !preview) return;
+    const heading = dialog.querySelector('.dialog-heading h2');
+    if (heading) heading.textContent = 'Prompt';
+    const close = dialog.querySelector('.dialog-heading .close');
+    if (close) close.setAttribute('aria-label', 'Close prompt');
+    const line = byline(draft);
+    line.classList.add('writing-dialog-byline');
+    const container = node('section', '', 'writing-trail writing-prompt');
+    const topBar = node('div', '', 'writing-prompt-bar');
+    if (parsed.meta.length) topBar.append(node('p', parsed.meta.join(' · '), 'writing-prompt-meta'));
+    const copy = node('button', 'Copy prompt', 'text-button writing-prompt-copy');
+    copy.type = 'button';
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(promptCopyText(parsed));
+        copy.textContent = 'Copied';
+        setTimeout(() => { copy.textContent = 'Copy prompt'; }, 1800);
+      } catch {
+        copy.textContent = 'Copy failed';
+      }
+    };
+    topBar.append(copy);
+    container.append(topBar);
+    for (const section of parsed.sections) {
+      const block = node('div', '', 'writing-prompt-section');
+      block.append(node('h3', section.label), node('pre', section.text, 'writing-prompt-block'));
+      container.append(block);
+    }
+    preview.replaceChildren(line, container);
+    if (typeof showDialog === 'function') showDialog('reference-dialog');
+    else dialog.showModal();
+  }
+
   const baseCard = draftCard;
   draftCard = function(draft, options) {
     const card = baseCard(draft, options);
@@ -169,11 +232,19 @@
     header?.after(byline(draft));
     header?.querySelector('.reference-link')?.remove();
     const data = trailData(draft);
-    if (header && hasTrail(data)) {
+    const hasSource = hasTrail(data);
+    const hasPrompt = Boolean(promptData(draft));
+    if (header && hasSource) {
       const sourceButton = node('button', 'Source', 'text-button reference-link writing-source-button');
       sourceButton.type = 'button';
       sourceButton.onclick = () => openSourceDialog(draft);
       header.append(sourceButton);
+    }
+    if (header && hasPrompt) {
+      const promptButton = node('button', 'Prompt', 'text-button reference-link writing-prompt-button');
+      promptButton.type = 'button';
+      promptButton.onclick = () => openPromptDialog(draft);
+      header.append(promptButton);
     }
     return card;
   };

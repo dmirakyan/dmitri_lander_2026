@@ -4,6 +4,29 @@ const reply = (data, status = 200) => Response.json(data, {
   status, headers: {'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow'}
 });
 
+const promptFields = ['archetype', 'format', 'system', 'writer', 'reviewer', 'notes'];
+
+function parsePrompt(value) {
+  if (typeof value === 'string') {
+    if (!value.trim() || value.length > 30000) throw Error('Invalid writing prompt.');
+    return value;
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid writing prompt.');
+  const result = {};
+  let total = 0;
+  for (const key of Object.keys(value)) {
+    if (!promptFields.includes(key)) throw Error('Invalid writing prompt field.');
+    const field = value[key];
+    if (field === undefined || field === null || field === '') continue;
+    if (typeof field !== 'string' || field.length > 15000) throw Error('Invalid writing prompt.');
+    total += field.length;
+    if (total > 30000) throw Error('Writing prompt is too large.');
+    result[key] = field;
+  }
+  if (!Object.keys(result).length) throw Error('Invalid writing prompt.');
+  return result;
+}
+
 function draftRecord(row) {
   if (row.model !== undefined && !modelId.test(typeof row.model === 'string' ? row.model : '')) throw Error('Invalid writing model.');
   if (row.basis !== undefined && (typeof row.basis !== 'string' || row.basis.length > 5000)) throw Error('Invalid writing note.');
@@ -16,7 +39,9 @@ function draftRecord(row) {
         (dayOnly ? new Date(value).toISOString().slice(0, 10) !== value : !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value))) throw Error('Invalid writing date.');
   }
   if (row.model_family !== undefined && (typeof row.model_family !== 'string' || !modelId.test(row.model_family))) throw Error('Invalid model family.');
-  return Object.fromEntries(['model', 'model_family', 'basis', 'source_ids', 'written_at'].filter(key => row[key] !== undefined).map(key => [key, row[key]]));
+  const record = Object.fromEntries(['model', 'model_family', 'basis', 'source_ids', 'written_at'].filter(key => row[key] !== undefined).map(key => [key, row[key]]));
+  if (row.prompt !== undefined) record.prompt = parsePrompt(row.prompt);
+  return record;
 }
 
 function publicSourceKey(value) {
@@ -92,7 +117,8 @@ export async function captureWritingResult(env, upstream, headers, path, data, r
           for (const [index, take] of item.takes.entries()) {
             const model = item.writing_models?.[index] || data.writing_model;
             const basis = item.writing_notes?.[index];
-            if (model || basis || data.written_at) expected.set(take.trim(), {...(model && {model}), ...(basis && {basis}), ...(data.written_at && {written_at:data.written_at})});
+            const prompt = item.writing_prompts?.[index] || data.writing_prompt;
+            if (model || basis || prompt || data.written_at) expected.set(take.trim(), {...(model && {model}), ...(basis && {basis}), ...(prompt && {prompt}), ...(data.written_at && {written_at:data.written_at})});
           }
         }
       } else {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
-import {captureWritingResult, withWritingProvenance} from '../../worker/writing-provenance.mjs';
+import {WritingProvenance, captureWritingResult, withWritingProvenance} from '../../worker/writing-provenance.mjs';
 
 const source = {id:'ref', url:'https://x.com/writer/status/123', text:'Research summary.', original_content:null};
 const draft = {id:'draft', status:'draft', notes:'Use the purchase example.', created_at:'2026-10-02T03:45:00Z'};
@@ -146,7 +146,18 @@ test('source details open from a Source button instead of attaching inline to ev
     text: 'Draft with a source.',
     source_id: 'src-1',
     created_at: '2026-12-11T12:00:00Z',
-    provenance: {model: 'gemini-4-neon-high', written_at: '2026-12-11', basis: 'Inspired by the writer post.'},
+    provenance: {
+      model: 'gemini-4-neon-high',
+      written_at: '2026-12-11',
+      basis: 'Inspired by the writer post.',
+      prompt: {
+        archetype: 'Deadpan Micro-Artifact',
+        format: 'release note',
+        system: 'Keep it light, dry, and under 220 chars.',
+        writer: 'Turn the observation into a short release note.',
+        reviewer: 'Reject clichés or anything that explains its own joke.'
+      }
+    },
   };
   const bareDraft = {
     id: 'd-2',
@@ -164,6 +175,8 @@ test('source details open from a Source button instead of attaching inline to ev
     Set,
     Map,
     Array,
+    setTimeout,
+    navigator: {clipboard: {writeText: async () => {}}},
     MutationObserver: class { observe() {} },
     document: {
       getElementById: id => elements[id] || null,
@@ -204,8 +217,11 @@ test('source details open from a Source button instead of attaching inline to ev
   assert.equal(card1.querySelector('.writing-trail'), null, 'trail must not be attached inline to the draft card');
   assert.ok(card1.querySelector('.writing-byline'), 'compact date/model byline remains on the card');
   const sourceBtn = card1.querySelector('.writing-source-button');
+  const promptBtn = card1.querySelector('.writing-prompt-button');
   assert.ok(sourceBtn, 'Source button should appear in the header');
   assert.equal(sourceBtn.textContent, 'Source');
+  assert.ok(promptBtn, 'Prompt button should appear in the header when prompt is recorded');
+  assert.equal(promptBtn.textContent, 'Prompt');
 
   sourceBtn.onclick();
   assert.deepEqual(openedDialogs, ['reference-dialog']);
@@ -215,7 +231,48 @@ test('source details open from a Source button instead of attaching inline to ev
   assert.match(dialogText, /Inspired by the writer post\./);
   assert.match(dialogText, /Verbatim original tweet text\./);
 
+  promptBtn.onclick();
+  assert.deepEqual(openedDialogs, ['reference-dialog', 'reference-dialog']);
+  assert.equal(heading.textContent, 'Prompt');
+  const promptText = refPreview.allText();
+  assert.match(promptText, /Deadpan Micro-Artifact/);
+  assert.match(promptText, /Keep it light, dry, and under 220 chars\./);
+  assert.match(promptText, /Turn the observation into a short release note\./);
+  assert.match(promptText, /Reject clichés or anything that explains its own joke\./);
+
   const card2 = sandbox.draftCard(bareDraft);
   assert.equal(card2.querySelector('.writing-trail'), null);
   assert.equal(card2.querySelector('.writing-source-button'), null, 'bare drafts without source or notes should not get a dead Source button');
+  assert.equal(card2.querySelector('.writing-prompt-button'), null, 'drafts without a prompt should not get a dead Prompt button');
+});
+
+test('WritingProvenance stores structured prompts and rejects invalid prompt fields', async () => {
+  const map = new Map();
+  const storage = {
+    list: async () => map,
+    get: async k => map.get(k),
+    put: async (k, v) => map.set(k, v),
+    transaction: async fn => fn({get: async k => map.get(k), put: async (k, v) => map.set(k, v)}),
+  };
+  const durable = new WritingProvenance({storage});
+  const ok = await durable.fetch(new Request('https://writing.internal/records', {
+    method: 'POST',
+    body: JSON.stringify({
+      drafts: [{
+        id: 'd-prompt-1',
+        model: 'gemini-4-neon-high',
+        written_at: '2026-12-13T18:00:00-05:00',
+        prompt: {archetype: 'One-Liner', format: 'observation', system: 'Sys', writer: 'Write it', reviewer: 'Review it'}
+      }]
+    })
+  }));
+  assert.equal(ok.status, 200);
+  const stored = await (await durable.fetch(new Request('https://writing.internal/records'))).json();
+  assert.equal(stored['drafts/d-prompt-1'].prompt.writer, 'Write it');
+
+  const bad = await durable.fetch(new Request('https://writing.internal/records', {
+    method: 'POST',
+    body: JSON.stringify({drafts: [{id: 'd-prompt-2', prompt: {unknown: 'nope'}}]})
+  }));
+  assert.equal(bad.status, 400);
 });
