@@ -110,8 +110,7 @@
       emit('Source summary', source.text, source.url, metrics.outlet || source.title, metrics.published_at, 'summary');
     }
   }
-  function trail(draft) {
-    const info = node('section', '', 'writing-trail');
+  function trailData(draft) {
     const prov = draft.provenance || {};
     const parent = drafts.get(draft.parent_id);
     const job = jobs.get(draft.redraft_job_id);
@@ -123,6 +122,14 @@
     const basis = prov.basis || (job ? job.feedback : patternNote
       ? pattern.text.split('\n\nRecent tweet examples:')[0]
       : message ? 'Adapted from your saved message.' : draft.notes);
+    return {prov, parent, job, linked, message, basis};
+  }
+  function hasTrail(data) {
+    return Boolean(data.basis || data.parent || data.job || data.message || data.linked.length);
+  }
+  function trail(draft, data = trailData(draft)) {
+    const info = node('section', '', 'writing-trail');
+    const {prov, parent, job, linked, message, basis} = data;
     info.append(node('h3', 'How it was written'));
     if (basis) {
       if (job && !prov.basis) info.append(node('strong', 'Feedback used for this rewrite'));
@@ -138,6 +145,21 @@
     for (const source of [...completeTweets, ...linked.filter(s => !completeTweets.includes(s))]) sourceEntries(info, source, seen);
     return info;
   }
+  function openSourceDialog(draft) {
+    indexWorkspace();
+    const dialog = byId('reference-dialog');
+    const preview = byId('reference-preview');
+    if (!dialog || !preview) return;
+    const heading = dialog.querySelector('.dialog-heading h2');
+    if (heading) heading.textContent = 'Source';
+    const close = dialog.querySelector('.dialog-heading .close');
+    if (close) close.setAttribute('aria-label', 'Close source');
+    const line = byline(draft);
+    line.classList.add('writing-dialog-byline');
+    preview.replaceChildren(line, trail(draft));
+    if (typeof showDialog === 'function') showDialog('reference-dialog');
+    else dialog.showModal();
+  }
 
   const baseCard = draftCard;
   draftCard = function(draft, options) {
@@ -146,7 +168,13 @@
     const header = card.querySelector(':scope > .draft-top');
     header?.after(byline(draft));
     header?.querySelector('.reference-link')?.remove();
-    card.querySelector(':scope > .draft-actions')?.after(trail(draft));
+    const data = trailData(draft);
+    if (header && hasTrail(data)) {
+      const sourceButton = node('button', 'Source', 'text-button reference-link writing-source-button');
+      sourceButton.type = 'button';
+      sourceButton.onclick = () => openSourceDialog(draft);
+      header.append(sourceButton);
+    }
     return card;
   };
   const baseSource = originalSource;

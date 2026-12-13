@@ -24,8 +24,11 @@
   line-height: 1.55;
 }
 .writing-expand { padding: 4px 8px; font-size: 12px; text-decoration: underline; }
+.writing-source-button { padding: 4px 8px; margin-right: -8px; }
 .writing-dialog-byline { margin-block: 10px; }
+#reference-preview .writing-dialog-byline { margin-top: 0; }
 @media(max-width: 760px) {
   .writing-source-heading a, .writing-expand { display: inline-flex; align-items: center; min-height: 44px; }
   .writing-source-heading { align-items: center; }
+  .writing-source-button { margin-right: 0; }
 }

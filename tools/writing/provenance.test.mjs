@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
+import vm from 'node:vm';
 import {captureWritingResult, withWritingProvenance} from '../../worker/writing-provenance.mjs';
 
 const source = {id:'ref', url:'https://x.com/writer/status/123', text:'Research summary.', original_content:null};
@@ -43,4 +45,177 @@ test('ordinary edits preserve provenance and only explicitly transcribed text is
   await captureWritingResult(env,null,null,'/api/writing/source',source,success());
   await captureWritingResult(env,null,null,'/api/writing/source',{...source,source_text_kind:'verbatim',text:'Exact original'},success());
   assert.deepEqual(saved,[{sources:[{id:'x-123',url:source.url,text:'Exact original'}]}]);
+});
+
+test('source details open from a Source button instead of attaching inline to every draft card', () => {
+  class FakeElement {
+    constructor(tag) {
+      this.tagName = tag.toUpperCase();
+      this.children = [];
+      this.parentNode = null;
+      this.className = '';
+      this.textContent = '';
+      this.attributes = {};
+      this.classList = {
+        add: (...names) => {
+          const parts = new Set(this.className.split(/\s+/).filter(Boolean));
+          for (const n of names) parts.add(n);
+          this.className = [...parts].join(' ');
+        },
+        contains: name => this.className.split(/\s+/).includes(name),
+      };
+    }
+    setAttribute(k, v) { this.attributes[k] = String(v); }
+    getAttribute(k) { return this.attributes[k] ?? null; }
+    append(...items) {
+      for (const item of items) {
+        if (typeof item === 'string') { this.textContent += item; continue; }
+        item.parentNode = this;
+        this.children.push(item);
+      }
+    }
+    after(...items) {
+      if (!this.parentNode) return;
+      const idx = this.parentNode.children.indexOf(this);
+      for (const item of items) item.parentNode = this.parentNode;
+      this.parentNode.children.splice(idx + 1, 0, ...items);
+    }
+    remove() {
+      if (!this.parentNode) return;
+      const idx = this.parentNode.children.indexOf(this);
+      if (idx >= 0) this.parentNode.children.splice(idx, 1);
+      this.parentNode = null;
+    }
+    replaceChildren(...items) {
+      this.children = [];
+      this.textContent = '';
+      this.append(...items);
+    }
+    matches(sel) {
+      if (sel.startsWith('.')) return this.classList.contains(sel.slice(1));
+      if (sel === '.dialog-heading h2') return this.tagName === 'H2';
+      return this.tagName.toLowerCase() === sel.toLowerCase();
+    }
+    querySelector(sel) {
+      if (sel.startsWith(':scope > ')) {
+        const sub = sel.slice(':scope > '.length);
+        return this.children.find(c => c.matches(sub)) || null;
+      }
+      if (sel === '.dialog-heading h2') return this.querySelector('.dialog-heading')?.querySelector('h2') || null;
+      if (sel === '.dialog-heading .close') return this.querySelector('.dialog-heading')?.querySelector('.close') || null;
+      for (const c of this.children) {
+        if (c.matches(sel)) return c;
+        const hit = c.querySelector(sel);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    allText() {
+      return [this.textContent, ...this.children.map(c => c.allText())].filter(Boolean).join(' ');
+    }
+  }
+
+  const refDialog = new FakeElement('dialog');
+  const headingWrap = new FakeElement('div');
+  headingWrap.className = 'dialog-heading';
+  const heading = new FakeElement('h2');
+  heading.textContent = 'Reference';
+  const closeBtn = new FakeElement('button');
+  closeBtn.className = 'close';
+  headingWrap.append(heading, closeBtn);
+  const refPreview = new FakeElement('div');
+  refDialog.append(headingWrap, refPreview);
+
+  const elements = {
+    'reference-dialog': refDialog,
+    'reference-preview': refPreview,
+    'draft-dialog': new FakeElement('dialog'),
+    'approve-dialog': new FakeElement('dialog'),
+  };
+  const openedDialogs = [];
+  const sampleSource = {
+    id: 'src-1',
+    kind: 'tweet',
+    url: 'https://x.com/writer/status/123456',
+    metrics: '{}',
+    original_content: {text: 'Verbatim original tweet text.', text_status: 'complete', author: {handle: 'writer'}},
+  };
+  const withSource = {
+    id: 'd-1',
+    status: 'draft',
+    text: 'Draft with a source.',
+    source_id: 'src-1',
+    created_at: '2026-12-11T12:00:00Z',
+    provenance: {model: 'gemini-4-neon-high', written_at: '2026-12-11', basis: 'Inspired by the writer post.'},
+  };
+  const bareDraft = {
+    id: 'd-2',
+    status: 'draft',
+    text: 'Standalone draft with no source.',
+    created_at: '2026-12-11T12:00:00Z',
+    provenance: {model: 'gemini-4-neon-high', written_at: '2026-12-11'},
+  };
+
+  const sandbox = {
+    URL,
+    Intl,
+    Date,
+    Number,
+    Set,
+    Map,
+    Array,
+    MutationObserver: class { observe() {} },
+    document: {
+      getElementById: id => elements[id] || null,
+      createElement: tag => new FakeElement(tag),
+    },
+    json: value => { try { return JSON.parse(value || '{}'); } catch { return {}; } },
+    showDialog: id => openedDialogs.push(id),
+    render: () => {},
+    state: {
+      settings: {timezone: 'America/New_York'},
+      drafts: [withSource, bareDraft],
+      sources: [sampleSource],
+      people: [],
+      redraft_jobs: [],
+    },
+    originalSource: () => new FakeElement('div'),
+    draftCard: d => {
+      const card = new FakeElement('article');
+      const top = new FakeElement('div');
+      top.className = 'draft-top';
+      if (d.source_id) {
+        const oldRef = new FakeElement('button');
+        oldRef.className = 'text-button reference-link';
+        oldRef.textContent = 'Reference';
+        top.append(oldRef);
+      }
+      const actions = new FakeElement('div');
+      actions.className = 'draft-actions';
+      card.append(top, actions);
+      return card;
+    },
+  };
+
+  const code = fs.readFileSync(new URL('../../assets/writing/provenance.js', import.meta.url), 'utf8');
+  vm.runInNewContext(code, sandbox);
+
+  const card1 = sandbox.draftCard(withSource);
+  assert.equal(card1.querySelector('.writing-trail'), null, 'trail must not be attached inline to the draft card');
+  assert.ok(card1.querySelector('.writing-byline'), 'compact date/model byline remains on the card');
+  const sourceBtn = card1.querySelector('.writing-source-button');
+  assert.ok(sourceBtn, 'Source button should appear in the header');
+  assert.equal(sourceBtn.textContent, 'Source');
+
+  sourceBtn.onclick();
+  assert.deepEqual(openedDialogs, ['reference-dialog']);
+  assert.equal(heading.textContent, 'Source');
+  assert.ok(refPreview.querySelector('.writing-trail'), 'clicking Source renders the provenance trail in the dialog');
+  const dialogText = refPreview.allText();
+  assert.match(dialogText, /Inspired by the writer post\./);
+  assert.match(dialogText, /Verbatim original tweet text\./);
+
+  const card2 = sandbox.draftCard(bareDraft);
+  assert.equal(card2.querySelector('.writing-trail'), null);
+  assert.equal(card2.querySelector('.writing-source-button'), null, 'bare drafts without source or notes should not get a dead Source button');
 });
