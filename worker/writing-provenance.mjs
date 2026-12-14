@@ -4,7 +4,14 @@ const reply = (data, status = 200) => Response.json(data, {
   status, headers: {'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow'}
 });
 
-const promptFields = ['archetype', 'format', 'system', 'writer', 'reviewer', 'notes'];
+const promptFields = ['version', 'archetype', 'format', 'system', 'writer', 'reviewer', 'notes'];
+const promptStatuses = new Set(['active', 'retired', 'experiment']);
+
+function parseDateValue(value) {
+  const dayOnly = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return typeof value === 'string' && Number.isFinite(Date.parse(value)) &&
+    (dayOnly ? new Date(value).toISOString().slice(0, 10) === value : /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value));
+}
 
 function parsePrompt(value) {
   if (typeof value === 'string') {
@@ -32,15 +39,35 @@ function draftRecord(row) {
   if (row.basis !== undefined && (typeof row.basis !== 'string' || row.basis.length > 5000)) throw Error('Invalid writing note.');
   if (row.source_ids !== undefined && (!Array.isArray(row.source_ids) || row.source_ids.length > 12 ||
       !row.source_ids.every(id => typeof id === 'string' && recordId.test(id)))) throw Error('Invalid source IDs.');
-  if (row.written_at !== undefined) {
-    const value = row.written_at;
-    const dayOnly = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
-    if (typeof value !== 'string' || !Number.isFinite(Date.parse(value)) ||
-        (dayOnly ? new Date(value).toISOString().slice(0, 10) !== value : !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value))) throw Error('Invalid writing date.');
-  }
+  if (row.written_at !== undefined && !parseDateValue(row.written_at)) throw Error('Invalid writing date.');
   if (row.model_family !== undefined && (typeof row.model_family !== 'string' || !modelId.test(row.model_family))) throw Error('Invalid model family.');
   const record = Object.fromEntries(['model', 'model_family', 'basis', 'source_ids', 'written_at'].filter(key => row[key] !== undefined).map(key => [key, row[key]]));
   if (row.prompt !== undefined) record.prompt = parsePrompt(row.prompt);
+  return record;
+}
+
+function promptVersionRecord(row) {
+  const record = {};
+  if (row.title !== undefined) {
+    if (typeof row.title !== 'string' || !row.title.trim() || row.title.length > 200) throw Error('Invalid prompt version title.');
+    record.title = row.title.trim();
+  }
+  if (row.status !== undefined) {
+    if (typeof row.status !== 'string' || !promptStatuses.has(row.status)) throw Error('Invalid prompt version status.');
+    record.status = row.status;
+  }
+  if (row.created_at !== undefined) {
+    if (!parseDateValue(row.created_at)) throw Error('Invalid prompt version date.');
+    record.created_at = row.created_at;
+  }
+  if (row.summary !== undefined) {
+    if (typeof row.summary !== 'string' || row.summary.length > 5000) throw Error('Invalid prompt version summary.');
+    record.summary = row.summary;
+  }
+  if (row.prompt !== undefined) {
+    if (typeof row.prompt !== 'string' || !row.prompt.trim() || row.prompt.length > 30000) throw Error('Invalid prompt template.');
+    record.prompt = row.prompt;
+  }
   return record;
 }
 
@@ -71,7 +98,7 @@ export class WritingProvenance {
     try {
       const input = await request.json();
       rows = [];
-      for (const [kind, parse] of [['drafts', draftRecord], ['sources', sourceRecord]]) {
+      for (const [kind, parse] of [['drafts', draftRecord], ['sources', sourceRecord], ['prompt_versions', promptVersionRecord]]) {
         const entries = input[kind] ?? [];
         if (!Array.isArray(entries) || entries.length > 128) throw Error('Send up to 128 records per collection.');
         for (const row of entries) {
@@ -187,6 +214,11 @@ export async function withWritingProvenance(response, env) {
         source.original_content = {...source.original_content, text: exact.text, text_status: 'complete'};
       }
     }
+    const promptVersions = Object.entries(metadata)
+      .filter(([key]) => key.startsWith('prompt_versions/'))
+      .map(([key, value]) => ({id: key.slice('prompt_versions/'.length), ...value}))
+      .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '') || b.id.localeCompare(a.id, undefined, {numeric: true}));
+    if (promptVersions.length) workspace.prompt_versions = promptVersions;
     return Response.json(workspace, {headers});
   } catch { return raw === undefined ? response : new Response(raw, {headers}); }
 }

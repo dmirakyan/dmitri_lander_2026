@@ -163,9 +163,11 @@
 
   function promptData(draft) {
     const raw = draft.provenance?.prompt;
-    if (typeof raw === 'string' && raw.trim()) return {raw, meta: [], sections: [{label: 'Prompt', text: raw}]};
+    if (typeof raw === 'string' && raw.trim()) return {raw, version: '', meta: [], sections: [{label: 'Prompt', text: raw}]};
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const version = typeof raw.version === 'string' && raw.version.trim() ? raw.version.trim() : '';
     const meta = [];
+    if (version) meta.push('Version · ' + version);
     if (typeof raw.archetype === 'string' && raw.archetype.trim()) meta.push('Archetype · ' + raw.archetype.trim());
     if (typeof raw.format === 'string' && raw.format.trim()) meta.push('Format · ' + raw.format.trim());
     const labels = [
@@ -178,7 +180,7 @@
       .filter(([key]) => typeof raw[key] === 'string' && raw[key].trim())
       .map(([key, label]) => ({label, text: raw[key]}));
     if (!meta.length && !sections.length) return null;
-    return {raw, meta, sections};
+    return {raw, version, meta, sections};
   }
   function promptCopyText(parsed) {
     const parts = [];
@@ -233,21 +235,96 @@
     header?.querySelector('.reference-link')?.remove();
     const data = trailData(draft);
     const hasSource = hasTrail(data);
-    const hasPrompt = Boolean(promptData(draft));
+    const parsedPrompt = promptData(draft);
     if (header && hasSource) {
       const sourceButton = node('button', 'Source', 'text-button reference-link writing-source-button');
       sourceButton.type = 'button';
       sourceButton.onclick = () => openSourceDialog(draft);
       header.append(sourceButton);
     }
-    if (header && hasPrompt) {
-      const promptButton = node('button', 'Prompt', 'text-button reference-link writing-prompt-button');
+    if (header && parsedPrompt) {
+      const label = parsedPrompt.version ? 'Prompt · ' + parsedPrompt.version : 'Prompt';
+      const promptButton = node('button', label, 'text-button reference-link writing-prompt-button');
       promptButton.type = 'button';
       promptButton.onclick = () => openPromptDialog(draft);
       header.append(promptButton);
     }
     return card;
   };
+  function renderPromptChangelog() {
+    const styleView = byId('style-view');
+    const styleForm = byId('style-form');
+    if (!styleView || !styleForm || !state) return;
+    indexWorkspace();
+    let section = byId('prompt-changelog-section');
+    if (!section) {
+      section = node('section', '', 'writing-changelog');
+      section.id = 'prompt-changelog-section';
+      styleForm.after(section);
+    }
+    const versions = Array.isArray(state.prompt_versions) ? state.prompt_versions : [];
+    section.replaceChildren();
+    if (!versions.length) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+    section.append(
+      node('h2', 'Prompt changelog', 'spaced'),
+      node('p', 'Versioned static writer prompts so you can compare drafts across iterations and roll back anytime.', 'muted')
+    );
+    const list = node('div', '', 'writing-changelog-list');
+    for (const v of versions) {
+      const item = node('article', '', 'writing-changelog-item');
+      const top = node('div', '', 'writing-changelog-top');
+      top.append(node('span', v.id, 'writing-version-badge'));
+      if (v.title) top.append(node('strong', v.title));
+      const statusLabel = {active: 'Active', retired: 'Retired', experiment: 'Experiment'}[v.status] || v.status || '';
+      if (statusLabel) top.append(node('span', statusLabel, 'writing-status-pill writing-status-' + (v.status || 'retired')));
+      const matching = state.drafts.filter(d => d.provenance?.prompt?.version === v.id);
+      const approved = matching.filter(d => ['queued', 'publishing', 'published', 'missed', 'failed', 'review'].includes(d.status)).length;
+      const passed = matching.filter(d => d.status === 'rejected').length;
+      const metaParts = [];
+      if (date(v.created_at)) metaParts.push(date(v.created_at));
+      if (matching.length) {
+        let stats = matching.length + (matching.length === 1 ? ' draft' : ' drafts');
+        if (approved || passed) stats += ' · ' + approved + ' approved · ' + passed + ' passed';
+        metaParts.push(stats);
+      }
+      if (metaParts.length) top.append(node('span', metaParts.join(' · '), 'writing-changelog-meta'));
+      item.append(top);
+      if (v.summary) item.append(node('p', v.summary, 'writing-changelog-summary'));
+      if (v.prompt) {
+        const box = node('details', '', 'writing-changelog-details');
+        if (v.status === 'active') box.open = true;
+        box.append(node('summary', 'View prompt template'));
+        const copy = node('button', 'Copy prompt', 'text-button writing-prompt-copy');
+        copy.type = 'button';
+        copy.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(v.prompt);
+            copy.textContent = 'Copied';
+            setTimeout(() => { copy.textContent = 'Copy prompt'; }, 1800);
+          } catch {
+            copy.textContent = 'Copy failed';
+          }
+        };
+        const bar = node('div', '', 'writing-prompt-bar');
+        bar.append(copy);
+        box.append(bar, node('pre', v.prompt, 'writing-prompt-block'));
+        item.append(box);
+      }
+      list.append(item);
+    }
+    section.append(list);
+  }
+  if (typeof renderStyle === 'function') {
+    const baseRenderStyle = renderStyle;
+    renderStyle = function() {
+      baseRenderStyle();
+      renderPromptChangelog();
+    };
+  }
   const baseSource = originalSource;
   originalSource = function(source) {
     if (source.original_content?.text || !['tweet', 'essay'].includes(source.kind)) return baseSource(source);

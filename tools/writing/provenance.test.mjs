@@ -275,4 +275,20 @@ test('WritingProvenance stores structured prompts and rejects invalid prompt fie
     body: JSON.stringify({drafts: [{id: 'd-prompt-2', prompt: {unknown: 'nope'}}]})
   }));
   assert.equal(bad.status, 400);
+
+  const ver = await durable.fetch(new Request('https://writing.internal/records', {
+    method: 'POST',
+    body: JSON.stringify({
+      prompt_versions: [
+        {id: 'v1', title: 'Bare minimal', status: 'retired', created_at: '2026-12-13T19:55:00-05:00', summary: 'No style cues.', prompt: 'Rewrite a variant.'},
+        {id: 'v2', title: 'Static + style', status: 'active', created_at: '2026-12-13T20:05:00-05:00', summary: 'Restored Dmitri voice.', prompt: 'Write a short variant in Dmitri voice.'}
+      ]
+    })
+  }));
+  assert.equal(ver.status, 200);
+  const env = binding(() => durable.fetch(new Request('https://writing.internal/records')));
+  const hydrated = await (await withWritingProvenance(workspace(), env)).json();
+  assert.equal(hydrated.prompt_versions.length, 2);
+  assert.equal(hydrated.prompt_versions[0].id, 'v2', 'newest prompt version appears first');
+  assert.equal(hydrated.prompt_versions[1].id, 'v1');
 });
