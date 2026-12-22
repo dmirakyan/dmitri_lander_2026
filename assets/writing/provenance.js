@@ -325,6 +325,185 @@
       renderPromptChangelog();
     };
   }
+  const STRATEGY_STORAGE_KEY = 'tweet-strategy-filter';
+  let selectedStrategy = '';
+  try { selectedStrategy = localStorage.getItem(STRATEGY_STORAGE_KEY) || ''; } catch {}
+  function saveStrategy(value) {
+    selectedStrategy = value || '';
+    try {
+      if (selectedStrategy) localStorage.setItem(STRATEGY_STORAGE_KEY, selectedStrategy);
+      else localStorage.removeItem(STRATEGY_STORAGE_KEY);
+    } catch {}
+  }
+  function activeStrategies() {
+    const versions = Array.isArray(state?.prompt_versions) ? state.prompt_versions : [];
+    return versions
+      .filter(v => v && v.status === 'active' && v.id)
+      .slice()
+      .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || '') || a.id.localeCompare(b.id));
+  }
+  function strategyShortName(version) {
+    const raw = (version.title || version.id).trim();
+    return raw.replace(/^Strategy\s*[·:-]\s*/i, '').trim() || version.id;
+  }
+  function openStrategyPromptDialog(version) {
+    const dialog = byId('reference-dialog');
+    const preview = byId('reference-preview');
+    if (!dialog || !preview || !version) return;
+    const heading = dialog.querySelector('.dialog-heading h2');
+    if (heading) heading.textContent = strategyShortName(version) + ' · Prompt';
+    const close = dialog.querySelector('.dialog-heading .close');
+    if (close) close.setAttribute('aria-label', 'Close prompt');
+    const container = node('section', '', 'writing-trail writing-prompt');
+    const topBar = node('div', '', 'writing-prompt-bar');
+    topBar.append(node('p', 'Version ' + version.id, 'writing-prompt-meta'));
+    const copy = node('button', 'Copy prompt', 'text-button writing-prompt-copy');
+    copy.type = 'button';
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(version.prompt || '');
+        copy.textContent = 'Copied';
+        setTimeout(() => { copy.textContent = 'Copy prompt'; }, 1800);
+      } catch {
+        copy.textContent = 'Copy failed';
+      }
+    };
+    topBar.append(copy);
+    container.append(topBar);
+    if (version.summary) container.append(node('p', version.summary, 'writing-changelog-summary'));
+    if (version.prompt) {
+      const block = node('div', '', 'writing-prompt-section');
+      block.append(node('h3', 'Static prompt template'), node('pre', version.prompt, 'writing-prompt-block'));
+      container.append(block);
+    }
+    preview.replaceChildren(container);
+    if (typeof showDialog === 'function') showDialog('reference-dialog');
+    else dialog.showModal();
+  }
+  function renderStrategyBar() {
+    const feedView = byId('drafts-view');
+    const toolbar = feedView?.querySelector('.feed-toolbar');
+    if (!feedView || !toolbar || !state) return;
+    const strategies = activeStrategies();
+    let bar = byId('strategy-switcher');
+    if (!strategies.length) {
+      bar?.remove();
+      return;
+    }
+    if (!bar) {
+      bar = node('section', '', 'writing-strategy-bar');
+      bar.id = 'strategy-switcher';
+      bar.setAttribute('aria-label', 'Filter drafts by strategy');
+      toolbar.before(bar);
+    }
+    const validIds = new Set(['', '__active__', ...strategies.map(v => v.id)]);
+    if (!validIds.has(selectedStrategy)) saveStrategy('');
+
+    const activeIdSet = new Set(strategies.map(v => v.id));
+    const allDrafts = state.drafts || [];
+    const pendingAll = allDrafts.filter(d => d.status === 'draft');
+    const pendingByStrat = new Map(strategies.map(v => [v.id, 0]));
+    let pendingActiveTotal = 0;
+    for (const d of pendingAll) {
+      const vid = d.provenance?.prompt?.version;
+      if (vid && activeIdSet.has(vid)) {
+        pendingActiveTotal += 1;
+        pendingByStrat.set(vid, (pendingByStrat.get(vid) || 0) + 1);
+      }
+    }
+
+    const header = node('div', '', 'writing-strategy-header');
+    header.append(node('span', 'Strategies', 'writing-strategy-label'));
+    const pills = node('div', '', 'writing-strategy-pills');
+    const makePill = (id, label, count) => {
+      const btn = node('button', '', 'writing-strategy-pill' + (selectedStrategy === id ? ' is-active' : ''));
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(selectedStrategy === id));
+      btn.append(node('span', label));
+      if (typeof count === 'number') btn.append(node('span', String(count), 'writing-strategy-count'));
+      btn.onclick = () => {
+        const next = selectedStrategy === id ? '' : id;
+        saveStrategy(next);
+        if (next) {
+          const wf = byId('writer-filter');
+          if (wf) wf.value = '';
+          if (typeof selectedPerson !== 'undefined') selectedPerson = '';
+          if (typeof saveView === 'function') saveView();
+        }
+        renderFeed();
+      };
+      return btn;
+    };
+
+    pills.append(makePill('__active__', 'All active', pendingActiveTotal));
+    for (const v of strategies) {
+      pills.append(makePill(v.id, strategyShortName(v), pendingByStrat.get(v.id) || 0));
+    }
+    pills.append(makePill('', 'All drafts', pendingAll.length));
+    bar.replaceChildren(header, pills);
+
+    const current = strategies.find(v => v.id === selectedStrategy);
+    if (current) {
+      const matching = allDrafts.filter(d => d.provenance?.prompt?.version === current.id);
+      const pending = matching.filter(d => d.status === 'draft').length;
+      const approved = matching.filter(d => ['queued', 'publishing', 'published', 'missed', 'failed', 'review'].includes(d.status)).length;
+      const passed = matching.filter(d => d.status === 'rejected').length;
+      const info = node('div', '', 'writing-strategy-detail');
+      const top = node('div', '', 'writing-strategy-detail-top');
+      top.append(
+        node('strong', strategyShortName(current)),
+        node('span', `${pending} pending · ${approved} approved · ${passed} passed`, 'writing-strategy-stats')
+      );
+      const viewPrompt = node('button', 'View prompt', 'text-button writing-strategy-action');
+      viewPrompt.type = 'button';
+      viewPrompt.onclick = () => openStrategyPromptDialog(current);
+      top.append(viewPrompt);
+      info.append(top);
+      if (current.summary) info.append(node('p', current.summary, 'writing-strategy-summary'));
+      bar.append(info);
+    }
+  }
+  const writerFilterEl = byId('writer-filter');
+  if (writerFilterEl) {
+    writerFilterEl.addEventListener('change', () => {
+      if (writerFilterEl.value && selectedStrategy) saveStrategy('');
+    });
+  }
+  if (typeof renderFeed === 'function') {
+    const baseRenderFeed = renderFeed;
+    renderFeed = function() {
+      indexWorkspace();
+      renderStrategyBar();
+      if (!selectedStrategy || !state) return baseRenderFeed();
+      const strategies = activeStrategies();
+      const activeIdSet = new Set(strategies.map(v => v.id));
+      const origDrafts = state.drafts;
+      const byIdMap = new Map(origDrafts.map(d => [d.id, d]));
+      const draftMatchesStrategy = d => {
+        let cur = d;
+        const seen = new Set();
+        while (cur && !seen.has(cur.id)) {
+          seen.add(cur.id);
+          const vid = cur.provenance?.prompt?.version;
+          if (selectedStrategy === '__active__' ? (vid && activeIdSet.has(vid)) : vid === selectedStrategy) return true;
+          cur = cur.parent_id ? byIdMap.get(cur.parent_id) : null;
+        }
+        return false;
+      };
+      try {
+        state.drafts = origDrafts.filter(d => d.status !== 'draft' || draftMatchesStrategy(d));
+        baseRenderFeed();
+      } finally {
+        state.drafts = origDrafts;
+      }
+      const totalPending = origDrafts.filter(d => d.status === 'draft').length;
+      const shownCount = byId('drafts')?.querySelectorAll(':scope > .draft').length || 0;
+      const activeObj = strategies.find(v => v.id === selectedStrategy);
+      const scopeLabel = activeObj ? strategyShortName(activeObj) : 'active strategies';
+      const countEl = byId('selection-count');
+      if (countEl) countEl.textContent = `${shownCount} in ${scopeLabel} · ${totalPending} total`;
+    };
+  }
   const baseSource = originalSource;
   originalSource = function(source) {
     if (source.original_content?.text || !['tweet', 'essay'].includes(source.kind)) return baseSource(source);
