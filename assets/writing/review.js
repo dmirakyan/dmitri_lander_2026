@@ -66,6 +66,30 @@
   updateLayout();
 
   // Keep the original fields, submit button and approval handler in the same form.
+  const placement = byId('placement');
+  if (placement && !placement.querySelector('option[value="front"]')) {
+    const nextOption = placement.querySelector('option[value="next"]');
+    if (nextOption) nextOption.textContent = 'Next free slot (end of queue)';
+    const frontOption = document.createElement('option');
+    frontOption.value = 'front';
+    frontOption.textContent = 'Next available slot — push the rest back';
+    const exactOption = placement.querySelector('option[value="exact"]');
+    if (exactOption) placement.insertBefore(frontOption, exactOption);
+    else placement.append(frontOption);
+  }
+  if (typeof submit === 'function' && placement) {
+    submit('approve-form', 'approve', () => {
+      const mode = placement.value;
+      if (mode === 'front') {
+        return {id: byId('approve-id').value, placement: 'front', shift_queue: true};
+      }
+      return {
+        id: byId('approve-id').value,
+        local_time: mode === 'exact' ? byId('exact-time').value : undefined
+      };
+    }, 'approve-dialog');
+  }
+
   const dialogHeader = form.querySelector('.dialog-heading');
   const confirm = form.querySelector('button:not([type="button"])');
   if (!dialogHeader || !confirm) return;
@@ -87,21 +111,30 @@
 
   const message = byId('message');
   let submittedId = '';
+  let submittedPlacement = '';
   let receiptTimeout;
   form.addEventListener('submit', () => {
-    submittedId = phone.matches ? byId('approve-id').value : '';
+    submittedId = byId('approve-id').value;
+    submittedPlacement = placement?.value || '';
   });
-  dialog.addEventListener('cancel', () => { submittedId = ''; });
-  dialogHeader.querySelector('[data-close]')?.addEventListener('click', () => { submittedId = ''; });
+  dialog.addEventListener('cancel', () => { submittedId = ''; submittedPlacement = ''; });
+  dialogHeader.querySelector('[data-close]')?.addEventListener('click', () => { submittedId = ''; submittedPlacement = ''; });
   // Show a receipt only after the refreshed queue contains the submitted draft.
   new MutationObserver(() => {
     if (!submittedId || dialog.open) return;
-    const selector = '[data-id="' + CSS.escape(submittedId) + '"]';
+    const id = submittedId;
+    const mode = submittedPlacement;
     submittedId = '';
-    if (!phone.matches || !byId('queue').querySelector(selector)) return;
+    submittedPlacement = '';
+    const selector = '[data-id="' + CSS.escape(id) + '"]';
+    if (!byId('queue').querySelector(selector)) return;
+    if (!phone.matches) {
+      if (mode === 'front') message.textContent = 'Added to the next slot — rest of queue pushed back.';
+      return;
+    }
     const queueLink = workspaceLink('View in queue', '#queue', () => byId('queue').querySelector(selector) || byId('queue-view'));
     queueLink.addEventListener('click', () => message.classList.remove('review-receipt'));
-    message.replaceChildren('Added to queue.', queueLink);
+    message.replaceChildren(mode === 'front' ? 'Added to next slot — rest pushed back.' : 'Added to queue.', queueLink);
     message.classList.add('review-receipt');
     clearTimeout(receiptTimeout);
     receiptTimeout = setTimeout(() => message.classList.remove('review-receipt'), 5000);
