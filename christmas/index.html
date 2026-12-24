@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang=en>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Christmas drinks</title>
+<style>
+body{margin:0;background:#fff9ed;color:#322720;font:17px/1.55 system-ui}
+header{text-align:center;background:#65152a;color:#fff5dc;padding:26px 10px 32px}
+svg{width:120px}
+h1{font:italic clamp(36px,9vw,68px)/1 Georgia;margin:8px 0}
+small,h2{font:700 12px/1.5 system-ui;text-transform:uppercase;letter-spacing:.16em}
+small{color:#ffce93}
+main{max-width:640px;margin:20px auto;padding:0 5vw 80px}
+details{scroll-margin-top:12px;border-bottom:1px solid #d9c9b4}
+summary{cursor:pointer;display:flex;align-items:center;gap:12px;color:#73172c;padding:22px 0;font:clamp(23px,5vw,32px)/1.1 Georgia}
+summary::-webkit-details-marker{display:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';margin-left:auto}
+[open] summary:after{content:'−'}
+h2{color:#305345;margin:26px 0 10px}
+label{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px dotted #dcccb5}
+input{accent-color:#305345;width:19px;height:19px;flex:none}
+input:checked+span{text-decoration:line-through;opacity:.6}
+ol{padding-left:24px;margin-bottom:32px}
+li{padding-left:6px;margin-bottom:12px}
+li::marker{color:#88182c;font-weight:bold}
+</style>
+<header>
+<svg viewBox="0 0 140 95" aria-hidden="true">
+<g fill="none" stroke="#ffcf96" stroke-width="3" stroke-linecap="round">
+<path d="M51 25q-6-6 0-12t0-10M67 25q-6-6 0-12t0-10M83 25q-6-6 0-12t0-10M99 42C138 29 129 75 96 69" />
+<path fill="#b6343f" d="M31 35h71q0 51-21 51H52Q31 86 31 35Z"/>
+<path d="M66 47v26M54 53l24 14M54 67l24-14M24 87h85M14 26v12m-6-6h12M114 12v12m-6-6h12"/>
+</g></svg>
+<h1>Christmas drinks</h1><small>Berry punch · Wine · Cider</small></header>
+<main>
+<details name="drink" open>
+<summary>Vienna Beerenpunsch</summary>
+<b>30 min · Alcohol optional</b>
+<h2>Ingredients</h2>
+<label><input type="checkbox"><span>4 cups water</span></label>
+<label><input type="checkbox"><span>4 wild berry or hibiscus tea bags</span></label>
+<label><input type="checkbox"><span>4 cups cranberry-pomegranate juice, or 2 cups each of cranberry and pomegranate</span></label>
+<label><input type="checkbox"><span>2 cups orange juice</span></label>
+<label><input type="checkbox"><span>1 orange, sliced</span></label>
+<label><input type="checkbox"><span>2 cinnamon sticks</span></label>
+<label><input type="checkbox"><span>4 whole cloves</span></label>
+<label><input type="checkbox"><span>2 star anise</span></label>
+<label><input type="checkbox"><span>1 tsp vanilla extract</span></label>
+<label><input type="checkbox"><span>2–3 tbsp honey or brown sugar, to taste</span></label>
+<h2>Method</h2><ol><li>Bring the water to a boil, take it off the heat and steep the tea for 10 minutes. Remove the bags.</li><li>Add the juices, orange, spices and vanilla. Simmer gently on low for 20 minutes.</li><li>Sweeten to taste. For a spiked mug, add 1½ oz dark rum or amaretto.</li></ol><p><b>Juice swap</b> · Use 4 cups apple-cranberry instead of cranberry-pomegranate. Taste before sweetening and add a squeeze of lemon if needed.</p></details>
+<details name="drink" >
+<summary>Mulled wine</summary>
+<b>20 min · Contains alcohol</b>
+<h2>Ingredients</h2>
+<label><input type="checkbox"><span>2 bottles fruity red wine (Malbec, Garnacha or Merlot)</span></label>
+<label><input type="checkbox"><span>1 orange, sliced</span></label>
+<label><input type="checkbox"><span>⅓ cup brown sugar or honey</span></label>
+<label><input type="checkbox"><span>2 cinnamon sticks</span></label>
+<label><input type="checkbox"><span>5 whole cloves</span></label>
+<label><input type="checkbox"><span>2 star anise</span></label>
+<label><input type="checkbox"><span>¼ cup brandy or Grand Marnier (optional)</span></label>
+<h2>Method</h2><ol><li>Combine everything in a pot and stir to dissolve the sugar or honey.</li><li>Warm on low for 20 minutes. <b>Don’t let the wine boil.</b> Strain into mugs.</li></ol><p><b>Wine choice</b> · A $10–15 bottle works well. If you’re skipping added sugar, pick a semi-sweet red.</p></details>
+<details name="drink" >
+<summary>Spiced cider</summary>
+<b>30 min · Alcohol optional</b>
+<h2>Ingredients</h2>
+<label><input type="checkbox"><span>1 gallon refrigerated apple cider</span></label>
+<label><input type="checkbox"><span>1 orange, sliced</span></label>
+<label><input type="checkbox"><span>1 lemon, sliced</span></label>
+<label><input type="checkbox"><span>3 cinnamon sticks</span></label>
+<label><input type="checkbox"><span>5 whole cloves</span></label>
+<label><input type="checkbox"><span>A few thin slices of fresh ginger (optional)</span></label>
+<h2>Method</h2><ol><li>Combine the cider, citrus, spices and ginger in a pot.</li><li>Simmer gently on low for 30 minutes. Ladle into mugs.</li><li>For a spiked mug, add 1½ oz bourbon or dark rum.</li></ol><p><b>Slow cooker</b> · Allow extra time for the cider to heat through before starting the 30 minutes.</p></details>
+</main><script>
+for(const card of document.querySelectorAll('details'))card.querySelector('summary').addEventListener('click',()=>requestAnimationFrame(()=>{if(card.open)card.scrollIntoView()}))
+</script></html>
