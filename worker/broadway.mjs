@@ -45,8 +45,13 @@ function validatePreferences(body, existing = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Invalid preferences payload.');
   const ticketCount = Number(body.ticket_count ?? existing.ticket_count ?? 2);
   if (![1, 2].includes(ticketCount)) throw new Error('Tickets must be 1 or 2.');
-  const maxPrice = Number(body.max_price_per_ticket_usd ?? existing.max_price_per_ticket_usd ?? 100);
-  if (!Number.isFinite(maxPrice) || maxPrice <= 0 || maxPrice > 1000) throw new Error('Max price must be between $1 and $1,000.');
+  const rawMax = body.max_price_per_ticket_usd;
+  let maxPrice = null;
+  if (rawMax !== undefined && rawMax !== null && rawMax !== '') {
+    const parsed = Number(rawMax);
+    if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 1000) throw new Error('Max price must be between $1 and $1,000.');
+    maxPrice = parsed;
+  }
 
   const att = body.attendance_preferences ?? existing.attendance_preferences ?? {};
   const earliest = String(att?.weekdays?.earliest_start ?? '18:00');

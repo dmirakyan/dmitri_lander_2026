@@ -96,7 +96,6 @@ function populatePreferencesForm(prefs) {
   if (!prefs) return;
   const f = $('#preferences-form');
   f.ticket_count.value = String(prefs.ticket_count ?? 2);
-  f.max_price_per_ticket_usd.value = String(prefs.max_price_per_ticket_usd ?? 100);
   const att = prefs.attendance_preferences || {};
   f.weekday_start.value = att.weekdays?.earliest_start || '18:00';
   f.weekend_matinees.checked = Boolean(att.weekends?.matinees ?? true);
@@ -206,7 +205,7 @@ function render(data) {
       }
     : null);
   $('#prefs-summary').textContent = ps
-    ? `${ps.ticket_count} tickets · max ${fmtPrice(ps.max_price_per_ticket_usd)} · ${ps.excluded_count} excluded`
+    ? `${ps.ticket_count} tickets · ${ps.excluded_count} excluded`
     : '';
 
   const upcoming = data.upcoming || [];
@@ -347,7 +346,7 @@ $('#preferences-form').onsubmit = e => {
 
     const result = await api('preferences', {
       ticket_count: Number(f.ticket_count.value),
-      max_price_per_ticket_usd: Number(f.max_price_per_ticket_usd.value),
+      max_price_per_ticket_usd: null,
       attendance_preferences: {
         timezone: 'America/New_York',
         weekdays: { earliest_start: f.weekday_start.value },
