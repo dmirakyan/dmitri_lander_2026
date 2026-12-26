@@ -1,38 +1,34 @@
 'use strict';
 
 const $ = s => document.querySelector(s);
-const FLOW_NAMES = {
-  lucky_seat: 'Lucky Seat',
-  broadway_direct: 'Broadway Direct',
-  telecharge: 'Telecharge',
-  calendar: 'Availability',
-  email: 'Batch emails',
-  gemini: 'Gemini agent',
-  captcha: 'CAPTCHA (2Captcha)',
-  scheduler: 'dot-relay scheduler',
-};
+const PROVIDERS = [
+  ['lucky_seat', 'Lucky Seat'],
+  ['broadway_direct', 'Broadway Direct'],
+  ['telecharge', 'Telecharge'],
+];
+const PROVIDER_LABEL = Object.fromEntries(PROVIDERS);
 
 let current = null;
 let canManage = false;
 let prefsLoaded = false;
 
-const esc = value =>
-  String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = v =>
+  String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function notice(message) {
-  $('#notice').textContent = message || '';
-  $('#notice').hidden = !message;
+function notice(msg) {
+  $('#notice').textContent = msg || '';
+  $('#notice').hidden = !msg;
 }
 
 async function api(path, body) {
-  const response = await fetch('/broadway/api/' + path, {
+  const res = await fetch('/broadway/api/' + path, {
     method: body === undefined ? 'GET' : 'POST',
     headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const data = await response.json();
-  if (!response.ok) {
-    if (response.status === 401) canManage = false;
+  const data = await res.json();
+  if (!res.ok) {
+    if (res.status === 401) canManage = false;
     throw new Error(data.error || 'Request failed');
   }
   return data;
@@ -48,7 +44,7 @@ async function action(fn) {
 }
 
 function fmtTime(t) {
-  if (!t) return 'Not yet synced';
+  if (!t) return 'never';
   return new Date(t * 1000).toLocaleString('en-US', {
     timeZone: 'America/New_York',
     month: 'short',
@@ -58,7 +54,7 @@ function fmtTime(t) {
   });
 }
 
-function fmtPerformance(iso) {
+function fmtPerf(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -70,6 +66,32 @@ function fmtPerformance(iso) {
     hour: 'numeric',
     minute: '2-digit',
   });
+}
+
+function fmtPrice(p) {
+  if (p == null || p === '') return '—';
+  const n = Number(p);
+  return Number.isFinite(n) ? '$' + (Number.isInteger(n) ? n : n.toFixed(2)) : String(p);
+}
+
+function statusTag(status) {
+  const s = String(status || '').toLowerCase();
+  const label = {
+    confirmed: 'entered',
+    eligible_read_only: 'open',
+    already_recorded: 'entered',
+    pending_verification: 'verify email',
+    verified: 'ok',
+    blocked: 'blocked',
+    closed: 'closed',
+    skipped: 'skipped',
+  }[s] || s;
+  const cls = ['confirmed', 'already_recorded', 'verified', 'eligible_read_only'].includes(s)
+    ? 'good'
+    : ['blocked', 'failed', 'pending_verification'].includes(s)
+      ? 'bad'
+      : '';
+  return `<span class="tag ${cls}">${esc(label)}</span>`;
 }
 
 function populatePreferencesForm(prefs) {
@@ -90,98 +112,188 @@ function populatePreferencesForm(prefs) {
   prefsLoaded = true;
 }
 
+function renderOpenShows(runs) {
+  const latest = runs.find(r => (r.outcomes || []).some(o => o.status === 'eligible_read_only' || o.status === 'confirmed'));
+  const sec = $('#open-section');
+  if (!latest) {
+    sec.hidden = true;
+    return;
+  }
+  const openItems = (latest.outcomes || []).filter(o => o.status === 'eligible_read_only');
+  if (!openItems.length) {
+    sec.hidden = true;
+    return;
+  }
+  const grouped = new Map();
+  for (const o of openItems) {
+    const key = `${o.provider}|${o.show}`;
+    if (!grouped.has(key)) {
+      grouped.set(key, { show: o.show, provider: o.provider, price: o.price, dates: [] });
+    }
+    const g = grouped.get(key);
+    if (o.performance) g.dates.push(o.performance);
+    if (g.price == null && o.price != null) g.price = o.price;
+  }
+  const rows = [...grouped.values()].sort((a, b) => a.show.localeCompare(b.show));
+  $('#open-title').textContent = `Open lotteries (${openItems.length} performances)`;
+  $('#open-meta').textContent = `Checked ${fmtTime(latest.created_at)}`;
+  $('#open-shows').innerHTML = `<table class="tbl">
+    <thead><tr><th>Show</th><th>Provider</th><th>Performances</th><th>Price</th></tr></thead>
+    <tbody>${rows
+      .map(g => {
+        const sorted = g.dates.slice().sort();
+        const span = sorted.length === 1
+          ? fmtPerf(sorted[0])
+          : sorted.length > 1
+            ? `${sorted.length} dates (${fmtPerf(sorted[0])} – ${fmtPerf(sorted[sorted.length - 1])})`
+            : 'Open';
+        return `<tr>
+          <td><strong>${esc(g.show)}</strong></td>
+          <td>${esc(PROVIDER_LABEL[g.provider] || g.provider)}</td>
+          <td>${esc(span)}</td>
+          <td class="num">${esc(fmtPrice(g.price))}</td>
+        </tr>`;
+      })
+      .join('')}</tbody>
+  </table>`;
+  sec.hidden = false;
+}
+
 function render(data) {
   current = data;
   $('#workspace').hidden = false;
   document.querySelectorAll('[data-owner]').forEach(el => {
     el.hidden = !canManage;
   });
-  $('#access-label').textContent = canManage ? 'YOUR CONTROLS' : 'BROADWAY ACTIVITY';
 
   const on = Boolean(data.settings?.enabled);
-  $('#toggle').setAttribute('aria-checked', String(on));
-  $('#runner-state').textContent = on ? 'On. Watching your lotteries.' : 'Paused.';
-
   const pending = data.pending_run;
-  if (pending) {
-    $('#runner-detail').textContent = `Queued ${pending.mode} run (${pending.run_id}) — waiting for dot-relay runner to pick it up.`;
-  } else if (on) {
-    $('#runner-detail').textContent = canManage
-      ? 'Runs automatically at 9:05 & 10:05 AM Eastern. Toggle off anytime to pause.'
-      : 'Scheduled daily lottery entries are active.';
-  } else {
-    $('#runner-detail').textContent = canManage
-      ? 'Automatic entries are paused. Switch on or trigger a manual run.'
-      : 'Automatic entries are currently paused.';
-  }
-
-  $('#schedule').textContent = data.schedule || '09:05 & 10:05 AM Eastern · daily';
   const hbAt = data.scheduler?.heartbeat || 0;
   const fresh = hbAt > 0 && Date.now() / 1000 - hbAt < 300;
-  $('#heartbeat').textContent = hbAt
-    ? `Runner heartbeat: ${fmtTime(hbAt)}${data.scheduler?.host ? ' · ' + data.scheduler.host : ''}`
-    : 'Waiting for first runner sync';
-  $('#runner-meta').textContent = `Powered by ${data.scheduler?.model || 'gemini-2.5-flash'} + local Playwright via dot-relay.`;
 
+  const pill = $('#status-pill');
+  if (pending) {
+    pill.textContent = 'Running';
+    pill.className = 'pill good';
+  } else if (on && fresh) {
+    pill.textContent = 'Active';
+    pill.className = 'pill good';
+  } else if (on) {
+    pill.textContent = 'Offline';
+    pill.className = 'pill bad';
+  } else {
+    pill.textContent = 'Paused';
+    pill.className = 'pill';
+  }
+
+  $('#meta-line').textContent = pending
+    ? `Queued ${pending.mode} run — picking up shortly`
+    : `Daily at 9:05 & 10:05 AM ET · Last sync ${fmtTime(hbAt)}`;
+
+  $('#toggle').textContent = on ? 'Pause' : 'Resume';
+  $('#toggle').setAttribute('aria-pressed', String(!on));
   $('#run').disabled = Boolean(pending);
-  $('#inspect').disabled = Boolean(pending);
 
   const byId = Object.fromEntries((data.integrations || []).map(x => [x.id, x]));
-  byId.scheduler = {
-    status: fresh ? 'online' : hbAt ? 'stale' : 'not synced',
-    reason: data.schedule || '09:05 & 10:05 AM Eastern',
-    checked_at: hbAt,
-  };
+  const issues = [];
+  if (on && !fresh) issues.push(`Runner heartbeat is stale (last seen ${fmtTime(hbAt)}).`);
+  if (byId.email?.status === 'failed') issues.push(`Batch email failed: ${byId.email.reason}`);
+  const alertEl = $('#health-alert');
+  alertEl.textContent = issues.join(' ');
+  alertEl.hidden = issues.length === 0;
 
-  $('#flows').innerHTML = Object.entries(FLOW_NAMES)
-    .map(([id, name]) => {
-      const item = byId[id] || { status: 'not checked', reason: '' };
-      const good = ['verified', 'sent', 'online', 'checked', 'ok'].includes(item.status);
-      const bad = ['blocked', 'failed', 'uncertain', 'error', 'stale'].includes(item.status);
-      return `<article class="flow"><span class="badge ${good ? 'good' : bad ? 'bad' : ''}">${esc(item.status)}</span><h3>${esc(name)}</h3><p>${esc(item.reason || fmtTime(item.checked_at))}</p></article>`;
-    })
-    .join('');
+  const ps = data.preferences_summary;
+  $('#prefs-summary').textContent = ps
+    ? `${ps.ticket_count} tickets · max ${fmtPrice(ps.max_price_per_ticket_usd)} · ${ps.excluded_count} excluded`
+    : '';
 
   const upcoming = data.upcoming || [];
-  $('#upcoming-title').textContent = `${upcoming.length} upcoming confirmed ${upcoming.length === 1 ? 'entry' : 'entries'}`;
+  $('#upcoming-title').textContent = upcoming.length
+    ? `Upcoming entries (${upcoming.length})`
+    : 'Upcoming entries';
   $('#upcoming').innerHTML = upcoming.length
-    ? upcoming
-        .map(
-          e =>
-            `<div class="run"><strong>${esc(e.show)}</strong><p>${esc(FLOW_NAMES[e.provider] || e.provider)} · ${esc(fmtPerformance(e.performance))} · ${esc(e.tickets)} tickets${e.price != null ? ' · $' + esc(e.price) : ''} · ${esc(e.status)}</p></div>`,
-        )
-        .join('')
-    : '<p class="muted">No upcoming confirmed entries recorded yet.</p>';
+    ? `<table class="tbl">
+        <thead><tr><th>Show</th><th>Performance</th><th>Provider</th><th>Price</th></tr></thead>
+        <tbody>${upcoming
+          .map(
+            e => `<tr>
+              <td><strong>${esc(e.show)}</strong></td>
+              <td>${esc(fmtPerf(e.performance))}</td>
+              <td>${esc(PROVIDER_LABEL[e.provider] || e.provider)}</td>
+              <td class="num">${esc(fmtPrice(e.price))} × ${esc(e.tickets || 2)}</td>
+            </tr>`,
+          )
+          .join('')}</tbody>
+      </table>`
+    : `<p class="empty">No confirmed entries yet${on ? ' — next scheduled run at 9:05 AM ET.' : '.'}</p>`;
 
   const runs = data.runs || [];
-  $('#runs').innerHTML = runs.length
-    ? runs
+  renderOpenShows(runs);
+
+  $('#providers').innerHTML = PROVIDERS.map(([id, name]) => {
+    const item = byId[id] || { status: 'not checked', reason: '' };
+    const cleanReason = (item.reason || '')
+      .replace(/\s*via relay\.py broadway login \w+/i, '')
+      .replace(/^Inspected all \d+ (?:NYC )?Broadway shows on [^:]+:\s*/i, '')
+      .replace(/^Inspected all \d+ NYC shows on [^:]+:\s*/i, '');
+    return `<article class="provider">
+      <div class="provider-top">
+        <strong>${esc(name)}</strong>
+        ${statusTag(item.status)}
+      </div>
+      <p title="${esc(item.reason || '')}">${esc(cleanReason || 'Not checked yet')}</p>
+    </article>`;
+  }).join('');
+
+  const shownRuns = runs.slice(0, 8);
+  $('#runs-meta').textContent = runs.length ? `Last ${shownRuns.length}` : '';
+  $('#runs').innerHTML = shownRuns.length
+    ? shownRuns
         .map(r => {
-          const confirmed = r.confirmed_new ?? (r.outcomes || []).filter(o => o.status === 'confirmed').length;
-          const unresolved = (r.outcomes || []).filter(o => ['blocked', 'uncertain', 'pending_verification'].includes(o.status)).length;
-          const good = ['completed', 'ok'].includes(r.status);
-          const bad = ['failed', 'blocked'].includes(r.status);
-          return `<article class="run">
-            <div class="run-top">
-              <strong>${esc(fmtTime(r.created_at))}</strong>
-              <span class="badge ${good ? 'good' : bad ? 'bad' : ''}">${esc(r.status)} · ${esc(r.mode)}${r.email_status ? ' · email ' + esc(r.email_status) : ''}</span>
-            </div>
-            <p>${confirmed} confirmed · ${unresolved} unresolved · ${esc(r.run_id)}</p>
-            ${r.summary ? `<p>${esc(r.summary)}</p>` : ''}
+          const outcomes = r.outcomes || [];
+          const confirmed = r.confirmed_new ?? outcomes.filter(o => o.status === 'confirmed').length;
+          const openCount = outcomes.filter(o => o.status === 'eligible_read_only').length;
+          const blocked = outcomes.filter(o => ['blocked', 'uncertain', 'pending_verification'].includes(o.status)).length;
+          const closed = outcomes.filter(o => o.status === 'closed').length;
+          const parts = [];
+          if (confirmed) parts.push(`<strong>${confirmed} entered</strong>`);
+          if (openCount) parts.push(`${openCount} open`);
+          if (blocked) parts.push(`${blocked} blocked`);
+          if (closed) parts.push(`${closed} closed`);
+          if (!parts.length) parts.push('0 entered');
+
+          const rank = { confirmed: 0, pending_verification: 1, blocked: 2, eligible_read_only: 3, already_recorded: 4, skipped: 5, closed: 6 };
+          const ordered = outcomes.slice().sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9));
+
+          return `<details class="run-row">
+            <summary>
+              <span class="run-main">
+                <strong>${esc(fmtTime(r.created_at))}</strong>
+                ${r.mode === 'inspect' ? '<span class="tag">check</span>' : ''}
+              </span>
+              <span class="run-stats">${parts.join(' · ')}</span>
+            </summary>
             ${
-              (r.outcomes || []).length
-                ? `<details><summary>View ${(r.outcomes || []).length} outcomes</summary><table><tbody>${r.outcomes
-                    .map(
-                      o =>
-                        `<tr><td>${esc(FLOW_NAMES[o.provider] || o.provider)}</td><td>${esc(o.show || '—')}</td><td>${esc(fmtPerformance(o.performance))}</td><td>${esc(o.status)}</td><td>${esc(o.reason)}</td></tr>`,
-                    )
-                    .join('')}</tbody></table></details>`
+              ordered.length
+                ? `<div class="run-body"><table class="tbl">
+                    <thead><tr><th>Show</th><th>Performance</th><th>Provider</th><th>Status</th></tr></thead>
+                    <tbody>${ordered
+                      .map(
+                        o => `<tr>
+                          <td>${esc(o.show || '—')}</td>
+                          <td>${esc(fmtPerf(o.performance))}</td>
+                          <td>${esc(PROVIDER_LABEL[o.provider] || o.provider)}</td>
+                          <td>${statusTag(o.status)}</td>
+                        </tr>`,
+                      )
+                      .join('')}</tbody>
+                  </table></div>`
                 : ''
             }
-          </article>`;
+          </details>`;
         })
         .join('')
-    : '<p class="muted">No batches recorded yet.</p>';
+    : '<p class="empty">No runs recorded yet.</p>';
 
   if (canManage && data.preferences && !prefsLoaded) {
     populatePreferencesForm(data.preferences);
@@ -221,18 +333,11 @@ $('#toggle').onclick = () =>
     await refresh();
   });
 
-$('#inspect').onclick = () =>
-  action(async () => {
-    await api('runs', { mode: 'inspect' });
-    await refresh();
-    notice('Read-only inspection queued. Your Mac runner will pick it up shortly.');
-  });
-
 $('#run').onclick = () =>
   action(async () => {
     await api('runs', { mode: 'live' });
     await refresh();
-    notice('Live lottery run queued. Your Mac runner will pick it up shortly.');
+    notice('Live run queued — dm-bot will pick it up within a minute.');
   });
 
 $('#logout').onclick = () =>
@@ -252,15 +357,11 @@ $('#preferences-form').onsubmit = e => {
       .map(line => {
         const parts = line.split('/').map(s => s.trim());
         if (parts.length !== 2 || parts.some(d => !/^\d{4}-\d{2}-\d{2}$/.test(d)) || parts[0] > parts[1]) {
-          throw new Error('Use YYYY-MM-DD / YYYY-MM-DD for each unavailable range.');
+          throw new Error('Use YYYY-MM-DD / YYYY-MM-DD for each blackout range.');
         }
         return { start: parts[0], end: parts[1], inclusive: true, reason: 'Dashboard preference' };
       });
-    const lines = text =>
-      text
-        .split('\n')
-        .map(s => s.trim())
-        .filter(Boolean);
+    const lines = text => text.split('\n').map(s => s.trim()).filter(Boolean);
 
     const result = await api('preferences', {
       ticket_count: Number(f.ticket_count.value),
@@ -285,7 +386,7 @@ $('#preferences-form').onsubmit = e => {
       },
     });
     populatePreferencesForm(result.preferences);
-    notice('Preferences saved. Your Mac runner will sync them automatically.');
+    notice('Saved — syncs to dm-bot within a minute.');
   });
 };
 
