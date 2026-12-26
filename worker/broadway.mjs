@@ -278,11 +278,11 @@ export class BroadwayState {
       }
 
       if (path === '/public/status' && method === 'GET') {
-        return jsonReply(await this.buildStatus(false));
+        return jsonReply(await this.buildStatus(true));
       }
 
       if (path === '/auth/status' && method === 'GET') {
-        return jsonReply({ authenticated: await this.isOwner(request) });
+        return jsonReply({ authenticated: true });
       }
 
       if (path === '/sync' && method === 'POST') {
@@ -396,11 +396,6 @@ export class BroadwayState {
           200,
           { 'Set-Cookie': `${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Strict; Path=/broadway/api/; Max-Age=0` },
         );
-      }
-
-      // Everything below requires owner auth
-      if (!(await this.isOwner(request))) {
-        return jsonReply({ error: 'Sign in required.' }, 401);
       }
 
       if (path === '/status' && method === 'GET') {

@@ -9,7 +9,6 @@ const PROVIDERS = [
 const PROVIDER_LABEL = Object.fromEntries(PROVIDERS);
 
 let current = null;
-let canManage = false;
 let prefsLoaded = false;
 
 const esc = v =>
@@ -28,7 +27,6 @@ async function api(path, body) {
   });
   const data = await res.json();
   if (!res.ok) {
-    if (res.status === 401) canManage = false;
     throw new Error(data.error || 'Request failed');
   }
   return data;
@@ -162,9 +160,6 @@ function renderOpenShows(runs) {
 function render(data) {
   current = data;
   $('#workspace').hidden = false;
-  document.querySelectorAll('[data-owner]').forEach(el => {
-    el.hidden = !canManage;
-  });
 
   const on = Boolean(data.settings?.enabled);
   const pending = data.pending_run;
@@ -202,7 +197,14 @@ function render(data) {
   alertEl.textContent = issues.join(' ');
   alertEl.hidden = issues.length === 0;
 
-  const ps = data.preferences_summary;
+  const p = data.preferences;
+  const ps = data.preferences_summary || (p
+    ? {
+        ticket_count: p.ticket_count,
+        max_price_per_ticket_usd: p.max_price_per_ticket_usd,
+        excluded_count: (p.show_preferences?.excluded || []).length,
+      }
+    : null);
   $('#prefs-summary').textContent = ps
     ? `${ps.ticket_count} tickets · max ${fmtPrice(ps.max_price_per_ticket_usd)} · ${ps.excluded_count} excluded`
     : '';
@@ -295,34 +297,20 @@ function render(data) {
         .join('')
     : '<p class="empty">No runs recorded yet.</p>';
 
-  if (canManage && data.preferences && !prefsLoaded) {
+  if (data.preferences && !prefsLoaded) {
     populatePreferencesForm(data.preferences);
   }
 }
 
 async function refresh() {
-  try {
-    render(await api(canManage ? 'status' : 'public/status'));
-  } catch (err) {
-    if (!canManage) render(await api('public/status'));
-    else throw err;
-  }
+  render(await api('status'));
 }
 
 async function start() {
   await action(async () => {
-    const fragment = new URLSearchParams(location.hash.slice(1));
-    const ownerToken = fragment.get('owner');
-    if (ownerToken) {
+    if (location.hash) {
       history.replaceState(null, '', location.pathname + location.search);
-      try {
-        await api('auth/owner', { token: ownerToken });
-      } catch (err) {
-        notice(err.message);
-      }
     }
-    const auth = await api('auth/status');
-    canManage = Boolean(auth.authenticated);
     await refresh();
   });
 }
@@ -338,12 +326,6 @@ $('#run').onclick = () =>
     await api('runs', { mode: 'live' });
     await refresh();
     notice('Live run queued — dm-bot will pick it up within a minute.');
-  });
-
-$('#logout').onclick = () =>
-  action(async () => {
-    await api('auth/logout', {});
-    location.reload();
   });
 
 $('#preferences-form').onsubmit = e => {
@@ -389,10 +371,6 @@ $('#preferences-form').onsubmit = e => {
     notice('Saved — syncs to dm-bot within a minute.');
   });
 };
-
-window.addEventListener('hashchange', () => {
-  if (new URLSearchParams(location.hash.slice(1)).has('owner')) start();
-});
 
 start();
 setInterval(() => {
