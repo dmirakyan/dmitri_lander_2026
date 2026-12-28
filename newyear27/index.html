@@ -211,7 +211,10 @@
 
     <h2>
       Shopping list
-      <button class="reset-btn" id="reset-btn" type="button">Reset checks</button>
+      <span>
+        <span id="sync-status" style="font-size:12px;font-weight:500;color:var(--muted);margin-right:8px;"></span>
+        <button class="reset-btn" id="reset-btn" type="button">Reset checks</button>
+      </span>
     </h2>
     <div class="card" id="shopping">
       <h3>On hand</h3>
@@ -332,15 +335,28 @@
   </div>
 
   <script>
+    const API = '/api/newyear27/state';
     const KEY = 'ny27-checks-static-v2';
     const DEFAULTS = { 'have-violette': true, 'have-curacao': true, 'have-vermouth': true };
+    const statusEl = document.getElementById('sync-status');
+
     let state = { ...DEFAULTS };
+    let pending = 0;
+
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (saved && typeof saved === 'object') state = saved;
     } catch {}
 
-    function sync() {
+    function setStatus(text) {
+      if (statusEl) statusEl.textContent = text;
+    }
+
+    function saveLocal() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function syncDOM() {
       document.querySelectorAll('#shopping input[type="checkbox"]').forEach(cb => {
         const on = !!state[cb.dataset.id];
         cb.checked = on;
@@ -348,21 +364,74 @@
       });
     }
 
+    async function pull() {
+      if (pending > 0) return;
+      try {
+        const res = await fetch(API, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.checks && pending === 0) {
+          state = data.checks;
+          saveLocal();
+          syncDOM();
+          setStatus('Synced');
+        }
+      } catch {
+        setStatus('Offline');
+      }
+    }
+
+    async function push(payload) {
+      pending++;
+      setStatus('Saving…');
+      try {
+        const res = await fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error('save failed');
+        const data = await res.json();
+        pending = Math.max(0, pending - 1);
+        if (data?.checks && pending === 0) {
+          state = data.checks;
+          saveLocal();
+          syncDOM();
+        }
+        setStatus('Saved');
+      } catch {
+        pending = Math.max(0, pending - 1);
+        setStatus('Saved locally');
+      }
+    }
+
     document.querySelectorAll('#shopping input[type="checkbox"]').forEach(cb => {
       cb.addEventListener('change', () => {
-        state[cb.dataset.id] = cb.checked;
-        cb.closest('.item').classList.toggle('checked', cb.checked);
-        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+        const id = cb.dataset.id;
+        const checked = cb.checked;
+        state[id] = checked;
+        cb.closest('.item').classList.toggle('checked', checked);
+        saveLocal();
+        push({ id, checked });
       });
     });
 
     document.getElementById('reset-btn').addEventListener('click', () => {
       state = { ...DEFAULTS };
-      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
-      sync();
+      saveLocal();
+      syncDOM();
+      push({ reset: true });
     });
 
-    sync();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') pull();
+    });
+    setInterval(() => {
+      if (document.visibilityState === 'visible') pull();
+    }, 15000);
+
+    syncDOM();
+    pull();
   </script>
 </body>
 </html>

@@ -1,16 +1,19 @@
 import {handleContent} from './content-gallery.mjs';
 import {handleJobs} from './jobs.mjs';
 import {handleBroadway} from './broadway.mjs';
+import {handleNewYear27} from './newyear27.mjs';
 import {captureWritingResult, saveWritingProvenance, submittedWritingData, withWritingProvenance} from './writing-provenance.mjs';
 export {WritingProvenance} from './writing-provenance.mjs';
 export {JobsApplication} from './jobs.mjs';
 export {BroadwayState} from './broadway.mjs';
+export {NewYear27State} from './newyear27.mjs';
 export default {
   async fetch(request, env) {
     const url=new URL(request.url);
     if(url.pathname==='/broadway'||url.pathname.startsWith('/broadway/api/')) return handleBroadway(request,env);
     if(url.pathname==='/content'||url.pathname.startsWith('/content/')) return handleContent(request,env);
     if(url.pathname.startsWith('/api/jobs/')) return handleJobs(request,env);
+    if(url.pathname.startsWith('/api/newyear27/')) return handleNewYear27(request,env);
     if(url.pathname==='/admin/twitter'||url.pathname.startsWith('/admin/twitter/')){
       const target='https://dmitri.im'+url.pathname.replace(/^\/admin\/twitter\/?/,'/twitter/')+url.search;
       return new Response(null,{status:308,headers:{Location:target,'Cache-Control':'no-store'}});

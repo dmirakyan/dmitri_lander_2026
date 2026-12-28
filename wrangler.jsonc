@@ -27,7 +27,8 @@
       "/admin/twitter",
       "/admin/twitter/*",
       "/api/writing/*",
-      "/api/jobs/*"
+      "/api/jobs/*",
+      "/api/newyear27/*"
     ],
     "directory": "./_site",
     "html_handling": "auto-trailing-slash",
@@ -46,6 +47,10 @@
       {
         "name": "WRITING_PROVENANCE",
         "class_name": "WritingProvenance"
+      },
+      {
+        "name": "NEWYEAR27_STATE",
+        "class_name": "NewYear27State"
       }
     ]
   },
@@ -65,6 +70,10 @@
     {
       "tag": "writing-provenance-v1",
       "new_sqlite_classes": ["WritingProvenance"]
+    },
+    {
+      "tag": "newyear27-v1",
+      "new_sqlite_classes": ["NewYear27State"]
     }
   ],
   "ratelimits": [

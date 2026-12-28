@@ -24,6 +24,7 @@ on:
       - 'tools/build-site.mjs'
       - 'tools/content/**'
       - 'worker/broadway.mjs'
+      - 'worker/newyear27.mjs'
       - 'worker/content-gallery.mjs'
       - 'worker/content-media.json'
       - 'worker/index.js'
