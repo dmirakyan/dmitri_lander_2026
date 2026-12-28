@@ -41,7 +41,7 @@
       gap: 8px 16px;
       padding-bottom: 16px;
       border-bottom: 2px solid var(--ink);
-      margin-bottom: 20px;
+      margin-bottom: 24px;
     }
     h1 {
       font-family: 'Space Grotesk', sans-serif;
@@ -65,6 +65,7 @@
       align-items: center;
       justify-content: space-between;
     }
+    h2:first-of-type { margin-top: 0; }
     h3 {
       font-size: 11px;
       font-weight: 700;
@@ -85,92 +86,6 @@
       cursor: pointer;
     }
     .reset-btn:hover { color: var(--ink); border-color: var(--ink); }
-
-    /* Drink counters */
-    .drinks {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 8px;
-    }
-    .drink-pill {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 10px 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .drink-name {
-      font-weight: 600;
-      font-size: 13px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-    .stepper {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .stepper button {
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--ink);
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      padding: 0;
-      line-height: 1;
-    }
-    .stepper button:hover { border-color: var(--ink); }
-    .stepper input {
-      width: 48px;
-      text-align: center;
-      font: inherit;
-      font-weight: 700;
-      font-size: 15px;
-      border: 1px solid transparent;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--ink);
-      padding: 2px;
-      -moz-appearance: textfield;
-    }
-    .stepper input::-webkit-outer-spin-button,
-    .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-    .stepper input:focus { outline: none; border-color: var(--ink); background: var(--bg); }
-    .spirit-toggle {
-      display: inline-flex;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      overflow: hidden;
-      align-self: flex-start;
-      margin-top: 2px;
-    }
-    .spirit-toggle button {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font: inherit;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      cursor: pointer;
-    }
-    .spirit-toggle button.active {
-      background: var(--ink);
-      color: #fff;
-    }
 
     /* Checklist */
     .card {
@@ -243,6 +158,12 @@
       align-items: center;
       gap: 7px;
     }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
     .recipe-yield {
       font-size: 12px;
       font-weight: 600;
@@ -277,7 +198,6 @@
 
     @media (max-width: 560px) {
       h1 { font-size: 24px; }
-      .drinks { grid-template-columns: repeat(2, 1fr); }
       .recipes { grid-template-columns: 1fr; }
     }
   </style>
@@ -286,410 +206,163 @@
   <div class="wrap">
     <header>
       <h1>🍾 NYE ’27 Cocktails</h1>
-      <div class="summary" id="summary">100 guests · <strong>285 drinks</strong></div>
+      <div class="summary">100 guests · <strong>228 drinks</strong> · ~$250</div>
     </header>
-
-    <div class="drinks" id="controls" aria-label="Serving counts"></div>
 
     <h2>
       Shopping list
-      <button class="reset-btn" id="reset-btn" type="button">Reset</button>
+      <button class="reset-btn" id="reset-btn" type="button">Reset checks</button>
     </h2>
-    <div class="card" id="shopping"></div>
+    <div class="card" id="shopping">
+      <h3>On hand</h3>
+      <ul class="list">
+        <li><label class="item"><input type="checkbox" data-id="have-violette" checked><span class="label">Crème de violette (285 ml)</span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="have-curacao" checked><span class="label">Blue curaçao (1.14 L)</span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="have-floral"><span class="label">Orange flower or rose water (½–1 tsp)</span></label></li>
+      </ul>
+
+      <h3>Liquor store</h3>
+      <ul class="list">
+        <li><label class="item"><input type="checkbox" data-id="liq-champagne"><span class="label">14 × 750 ml bottom-shelf champagne (~$6/bottle)<span class="note">8 French 75 + 6 pours</span></span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="liq-gin"><span class="label">1 × 1.75 L + 1 × 750 ml dry gin<span class="note">2.07 L needed</span></span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="liq-vodka"><span class="label">1 × 1.75 L vodka<span class="note">1.71 L needed</span></span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="liq-apricot"><span class="label">2 L apricot brandy</span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="liq-triple"><span class="label">1 × 1 L triple sec</span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="liq-lillet"><span class="label">1 × 750 ml Lillet Blanc<span class="note">568 ml needed</span></span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="liq-absinthe"><span class="label">1 bottle absinthe<span class="note">25 dashes needed</span></span></label></li>
+      </ul>
+
+      <h3>Groceries</h3>
+      <ul class="list">
+        <li><label class="item"><input type="checkbox" data-id="groc-cider"><span class="label">1 gal apple cider<span class="note">3 L needed</span></span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="groc-elderflower"><span class="label">875 ml elderflower cordial / syrup</span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="groc-soda"><span class="label">4 L club soda</span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="groc-mint"><span class="label">2 bunches fresh mint</span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="groc-lemons"><span class="label">~120 lemons (3.6 L juice)</span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="groc-sugar"><span class="label">0.75 kg white sugar</span></label></li>
+      </ul>
+
+      <h3>Supplies</h3>
+      <ul class="list">
+        <li><label class="item"><input type="checkbox" data-id="sup-ice"><span class="label">Ice + coolers</span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="sup-cups"><span class="label">250+ cups / flutes</span></label></li>
+        <li><label class="item"><input type="checkbox" data-id="sup-disp"><span class="label">Dispensers/pitchers: Apple (1.8 gal), Lady in Blue (1.2 gal), French 75 base (3 qt), Corpse Reviver (3 qt), Elderflower NA (1.4 gal)</span></label></li>
+      </ul>
+    </div>
 
     <h2>Batch recipes</h2>
-    <div class="recipes" id="batch-body"></div>
+    <div class="recipes">
+      <div class="recipe-card">
+        <div class="recipe-head">
+          <span class="recipe-title"><span class="dot" style="background:#c2410c"></span>Everlasting Apple</span>
+          <span class="recipe-yield">50 servings · 1.8 gal</span>
+        </div>
+        <ul class="recipe-bullets">
+          <li>3 L apple cider</li>
+          <li>2 L apricot brandy</li>
+          <li>1 L triple sec</li>
+          <li>1 L lemon juice</li>
+        </ul>
+      </div>
+
+      <div class="recipe-card">
+        <div class="recipe-head">
+          <span class="recipe-title"><span class="dot" style="background:#ca8a04"></span>French 75</span>
+          <span class="recipe-yield">50 servings · 8 bottles</span>
+        </div>
+        <ul class="recipe-bullets">
+          <li>1.5 L gin</li>
+          <li>750 ml lemon juice</li>
+          <li>750 ml simple syrup</li>
+          <li class="sub">Batch 1:2 with champagne in waves (375 ml base per 750 ml bottle)</li>
+        </ul>
+      </div>
+
+      <div class="recipe-card">
+        <div class="recipe-head">
+          <span class="recipe-title"><span class="dot" style="background:#4338ca"></span>Lady in Blue</span>
+          <span class="recipe-yield">38 servings · 1.2 gal</span>
+        </div>
+        <ul class="recipe-bullets">
+          <li>1.71 L vodka</li>
+          <li>855 ml lemon juice</li>
+          <li>570 ml blue curaçao</li>
+          <li>285 ml crème de violette</li>
+          <li>285 ml simple syrup</li>
+          <li>½–1 tsp orange flower or rose water</li>
+          <li class="sub">+ 760 ml cold water if serving neat</li>
+        </ul>
+      </div>
+
+      <div class="recipe-card">
+        <div class="recipe-head">
+          <span class="recipe-title"><span class="dot" style="background:#0284c7"></span>Corpse Reviver # Blue</span>
+          <span class="recipe-yield">25 servings · 3 qt</span>
+        </div>
+        <ul class="recipe-bullets">
+          <li>568 ml gin</li>
+          <li>568 ml Lillet Blanc</li>
+          <li>568 ml blue curaçao</li>
+          <li>568 ml lemon juice</li>
+          <li>25 dashes absinthe</li>
+          <li class="sub">+ 500 ml cold water if serving neat</li>
+        </ul>
+      </div>
+
+      <div class="recipe-card">
+        <div class="recipe-head">
+          <span class="recipe-title"><span class="dot" style="background:#15803d"></span>Elderflower Spritz (NA)</span>
+          <span class="recipe-yield">35 servings · 1.4 gal</span>
+        </div>
+        <ul class="recipe-bullets">
+          <li>875 ml elderflower cordial / syrup</li>
+          <li>440 ml lemon juice</li>
+          <li>3.94 L club soda</li>
+          <li>2 bunches fresh mint (lightly bruised)</li>
+          <li class="sub">Add chilled club soda in waves so it stays fizzy</li>
+        </ul>
+      </div>
+    </div>
 
     <h2>Prep</h2>
-    <ul class="prep" id="prep-list"></ul>
+    <ul class="prep">
+      <li><strong>Night before:</strong> Simmer 0.75 kg sugar + 0.75 L water → ~1.05 L simple syrup. Chill all 14 champagne bottles, cider, and club soda.</li>
+      <li><strong>Day of:</strong> Juice ~120 lemons (3.6 L). Batch bases; top French 75 with champagne and Elderflower NA with club soda in waves. Taste-test floral water + absinthe.</li>
+    </ul>
   </div>
 
   <script>
-    const DEFAULTS = {
-      apple: 50,
-      f75: 50,
-      lady: 38,
-      corpse: 25,
-      na: 35,
-      champagne: 30,
-    };
-
-    const DEFAULT_SPIRITS = {
-      f75: 'gin',
-      lady: 'vodka',
-    };
-
-    const DRINKS = [
-      { key: 'apple',     name: 'Everlasting Apple',  color: '#c2410c', step: 5 },
-      { key: 'f75',       name: 'French 75',          color: '#ca8a04', step: 5, swappable: true },
-      { key: 'lady',      name: 'Lady in Blue',       color: '#4338ca', step: 5, swappable: true },
-      { key: 'corpse',    name: 'Corpse Reviver #B',  color: '#0284c7', step: 5 },
-      { key: 'na',        name: 'Elderflower Spritz (NA)', color: '#15803d', step: 5 },
-      { key: 'champagne', name: 'Champagne pours',    color: '#92400e', step: 5 },
-    ];
-
-    const STORE_COUNTS = 'ny27-counts-v5';
-    const STORE_SPIRITS = 'ny27-spirits-v5';
-    const STORE_CHECKS = 'ny27-checks-v5';
-
-    let counts = { ...DEFAULTS };
-    let spirits = { ...DEFAULT_SPIRITS };
-    let checks = { 'have-violette': true, 'have-curacao': true };
-
+    const KEY = 'ny27-checks-static-v1';
+    const DEFAULTS = { 'have-violette': true, 'have-curacao': true };
+    let state = { ...DEFAULTS };
     try {
-      const savedCounts = JSON.parse(localStorage.getItem(STORE_COUNTS) || 'null');
-      if (savedCounts && typeof savedCounts === 'object') counts = { ...DEFAULTS, ...savedCounts };
-      const savedSpirits = JSON.parse(localStorage.getItem(STORE_SPIRITS) || 'null');
-      if (savedSpirits && typeof savedSpirits === 'object') spirits = { ...DEFAULT_SPIRITS, ...savedSpirits };
-      const savedChecks = JSON.parse(localStorage.getItem(STORE_CHECKS) || 'null');
-      if (savedChecks && typeof savedChecks === 'object') checks = savedChecks;
+      const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (saved && typeof saved === 'object') state = saved;
     } catch {}
 
-    function save() {
-      try {
-        localStorage.setItem(STORE_COUNTS, JSON.stringify(counts));
-        localStorage.setItem(STORE_SPIRITS, JSON.stringify(spirits));
-        localStorage.setItem(STORE_CHECKS, JSON.stringify(checks));
-      } catch {}
-    }
-
-    function fmtVol(ml) {
-      if (ml === 0) return '0 ml';
-      if (ml >= 1000) {
-        const l = ml / 1000;
-        const rounded = Math.round(l * 1000) / 1000;
-        return (Number.isInteger(rounded) ? rounded : Number(rounded.toFixed(3))) + ' L';
-      }
-      return Math.round(ml) + ' ml';
-    }
-
-    function fmtGal(ml) {
-      const g = ml / 3785.41;
-      if (g < 0.75) return Math.max(1, Math.round(g * 4)) + ' qt';
-      return g.toFixed(1).replace(/\.0$/, '') + ' gal';
-    }
-
-    function fmtBottles(ml) {
-      if (ml <= 0) return '';
-      if (ml <= 750) return '1 × 750 ml';
-      if (ml <= 1000) return '1 × 1 L';
-      if (ml <= 1750) return '1 × 1.75 L';
-      if (ml <= 2500) return '1 × 1.75 L + 1 × 750 ml';
-      return `${Math.ceil(ml / 1750)} × 1.75 L`;
-    }
-
-    function calc() {
-      const a = Math.max(0, Number(counts.apple) || 0);
-      const f = Math.max(0, Number(counts.f75) || 0);
-      const l = Math.max(0, Number(counts.lady) || 0);
-      const c = Math.max(0, Number(counts.corpse) || 0);
-      const na = Math.max(0, Number(counts.na) || 0);
-      const ch = Math.max(0, Number(counts.champagne) || 0);
-
-      // Everlasting Apple: 3:2:1:1 scaled cleanly so 50 servings = 3 L / 2 L / 1 L / 1 L (140 ml each)
-      const aUnit = (a / 50) * 1000;
-      const appleCider = aUnit * 3;
-      const appleApricot = aUnit * 2;
-      const appleTriple = aUnit;
-      const appleLemon = aUnit;
-      const appleVol = aUnit * 7;
-
-      // French 75
-      const fSpirit = f * 30;
-      const fLemon = f * 15;
-      const fSimple = f * 15;
-      const fBubbly = f * 120;
-      const fBase = fSpirit + fLemon + fSimple;
-      const fBottles = Math.ceil(fBubbly / 750);
-
-      // Lady in Blue
-      const lSpirit = l * 45;
-      const lLemon = l * 22.5;
-      const lCuracao = l * 15;
-      const lViolette = l * 7.5;
-      const lSimple = l * 7.5;
-      const lWater = l * 20;
-      const lVolDiluted = lSpirit + lLemon + lCuracao + lViolette + lSimple + lWater;
-
-      // Corpse Reviver No. Blue (33 = exact 750 ml each)
-      const cPart = (c / 33) * 750;
-      const cWater = c * 20;
-      const cVolDiluted = cPart * 4 + cWater;
-
-      // Elderflower Spritz (NA) — Hugo Spritz NA: elderflower cordial + lemon + club soda + mint (150 ml/serving)
-      const naCordial = na * 25;
-      const naLemon = na * 12.5;
-      const naSoda = na * 112.5;
-      const naVol = naCordial + naLemon + naSoda;
-
-      // Standalone champagne pours
-      const chBubbly = ch * 150;
-      const chBottles = Math.ceil(chBubbly / 750);
-
-      const totalDrinks = a + f + l + c + na + ch;
-      const totalBubblyBottles = fBottles + chBottles;
-
-      let totalGinMl = cPart;
-      let totalVodkaMl = 0;
-      if (spirits.f75 === 'vodka') totalVodkaMl += fSpirit; else totalGinMl += fSpirit;
-      if (spirits.lady === 'vodka') totalVodkaMl += lSpirit; else totalGinMl += lSpirit;
-
-      const ginHandles = totalGinMl > 0 ? Math.ceil(totalGinMl / 1750) : 0;
-      const vodkaHandles = totalVodkaMl > 0 ? Math.ceil(totalVodkaMl / 1750) : 0;
-      const tripleHandles = appleTriple > 0 ? Math.ceil(appleTriple / 1750) : 0;
-      const totalCuracaoMl = lCuracao + cPart;
-      const lilletBottles = cPart > 0 ? Math.ceil(cPart / 750) : 0;
-      const totalLemonMl = appleLemon + fLemon + lLemon + cPart + naLemon;
-      const lemonsCount = Math.round(totalLemonMl / 30);
-      const totalCiderMl = appleCider;
-      const ciderGal = totalCiderMl > 0 ? Math.ceil(totalCiderMl / 3785.41) : 0;
-      const sodaL = naSoda > 0 ? Math.ceil(naSoda / 1000) : 0;
-      const mintBunches = na > 0 ? Math.max(1, Math.ceil(na / 20)) : 0;
-      const totalSimpleMl = fSimple + lSimple;
-      const sugarKg = Math.max(0.25, Math.round((totalSimpleMl / 1500) * 4) / 4);
-      const simpleWaterL = Math.max(0.25, Math.round((totalSimpleMl / 1500) * 4) / 4);
-
-      const estCost = Math.round(
-        totalBubblyBottles * 6 +
-        (totalGinMl / 1000) * 13 +
-        (totalVodkaMl / 1000) * 11 +
-        (appleApricot / 1000) * 14 +
-        (appleTriple / 1000) * 10 +
-        lilletBottles * 22 +
-        (c > 0 ? 15 : 0) +
-        ciderGal * 7 +
-        (naCordial / 500) * 8 +
-        sodaL * 1.5 +
-        mintBunches * 3 +
-        lemonsCount * 0.25 +
-        sugarKg * 3
-      );
-
-      return {
-        a, f, l, c, na, ch, totalDrinks, estCost,
-        appleCider, appleApricot, appleTriple, appleLemon, appleVol,
-        fSpirit, fLemon, fSimple, fBubbly, fBase, fBottles,
-        lSpirit, lLemon, lCuracao, lViolette, lSimple, lWater, lVolDiluted,
-        cPart, cWater, cVolDiluted,
-        naCordial, naLemon, naSoda, naVol, sodaL, mintBunches,
-        chBottles, totalBubblyBottles,
-        totalGinMl, ginHandles, totalVodkaMl, vodkaHandles, tripleHandles,
-        totalCuracaoMl, lilletBottles,
-        totalLemonMl, lemonsCount, totalCiderMl, ciderGal,
-        totalSimpleMl, sugarKg, simpleWaterL,
-      };
-    }
-
-    function renderControls() {
-      const root = document.getElementById('controls');
-      root.innerHTML = '';
-      for (const d of DRINKS) {
-        const pill = document.createElement('div');
-        pill.className = 'drink-pill';
-        const toggleHtml = d.swappable ? `
-          <div class="spirit-toggle" data-swap="${d.key}">
-            <button type="button" data-val="gin" class="${spirits[d.key] === 'gin' ? 'active' : ''}">Gin</button>
-            <button type="button" data-val="vodka" class="${spirits[d.key] === 'vodka' ? 'active' : ''}">Vodka</button>
-          </div>
-        ` : '';
-        pill.innerHTML = `
-          <div class="drink-name"><span class="dot" style="background:${d.color}"></span>${d.name}</div>
-          <div class="stepper">
-            <button type="button" data-k="${d.key}" data-d="${-d.step}" aria-label="Decrease ${d.name}">−</button>
-            <input type="number" min="0" max="500" value="${counts[d.key]}" data-k="${d.key}" aria-label="${d.name} servings" />
-            <button type="button" data-k="${d.key}" data-d="${d.step}" aria-label="Increase ${d.name}">+</button>
-          </div>
-          ${toggleHtml}
-        `;
-        root.appendChild(pill);
-      }
-
-      root.querySelectorAll('.stepper button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const k = btn.dataset.k;
-          const delta = Number(btn.dataset.d);
-          counts[k] = Math.max(0, (Number(counts[k]) || 0) + delta);
-          root.querySelector(`input[data-k="${k}"]`).value = counts[k];
-          save();
-          renderData();
-        });
-      });
-
-      root.querySelectorAll('.stepper input').forEach(inp => {
-        inp.addEventListener('input', () => {
-          counts[inp.dataset.k] = Math.max(0, Number(inp.value) || 0);
-          save();
-          renderData();
-        });
-      });
-
-      root.querySelectorAll('.spirit-toggle').forEach(group => {
-        const key = group.dataset.swap;
-        group.querySelectorAll('button').forEach(btn => {
-          btn.addEventListener('click', () => {
-            spirits[key] = btn.dataset.val;
-            group.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
-            save();
-            renderData();
-          });
-        });
+    function sync() {
+      document.querySelectorAll('#shopping input[type="checkbox"]').forEach(cb => {
+        const on = !!state[cb.dataset.id];
+        cb.checked = on;
+        cb.closest('.item').classList.toggle('checked', on);
       });
     }
 
-    function renderListSection(title, items) {
-      if (!items.length) return '';
-      const rows = items.map(it => {
-        const checked = !!checks[it.id];
-        return `
-          <li>
-            <label class="item ${checked ? 'checked' : ''}">
-              <input type="checkbox" data-id="${it.id}" ${checked ? 'checked' : ''} />
-              <span class="label">${it.text}${it.note ? `<span class="note">${it.note}</span>` : ''}</span>
-            </label>
-          </li>
-        `;
-      }).join('');
-      return `<h3>${title}</h3><ul class="list">${rows}</ul>`;
-    }
-
-    function recipeCard(title, color, yieldLabel, bullets) {
-      const items = bullets.map(b =>
-        typeof b === 'string' ? `<li>${b}</li>` : `<li class="sub">${b.sub}</li>`
-      ).join('');
-      return `
-        <div class="recipe-card">
-          <div class="recipe-head">
-            <span class="recipe-title"><span class="dot" style="background:${color}"></span>${title}</span>
-            <span class="recipe-yield">${yieldLabel}</span>
-          </div>
-          <ul class="recipe-bullets">${items}</ul>
-        </div>
-      `;
-    }
-
-    function renderData() {
-      const m = calc();
-      const perDrink = m.totalDrinks > 0 ? (m.estCost / m.totalDrinks).toFixed(2) : '0.00';
-      document.getElementById('summary').innerHTML =
-        `100 guests · <strong>${m.totalDrinks} drinks</strong> · ~$${m.estCost} ($${perDrink}/drink)`;
-
-      const onHand = [];
-      if (m.lViolette > 0) onHand.push({ id: 'have-violette', text: `Crème de violette (${fmtVol(m.lViolette)})` });
-      if (m.totalCuracaoMl > 0) onHand.push({ id: 'have-curacao', text: `Blue curaçao (${fmtVol(m.totalCuracaoMl)})` });
-      if (m.l > 0) onHand.push({ id: 'have-floral', text: `Orange flower or rose water (½–1 tsp)` });
-
-      const liquor = [];
-      if (m.totalBubblyBottles > 0) liquor.push({ id: 'liq-champagne', text: `${m.totalBubblyBottles} × 750 ml bottom-shelf champagne (~$6/bottle)` });
-      if (m.totalGinMl > 0) liquor.push({ id: 'liq-gin', text: `${fmtBottles(m.totalGinMl)} dry gin`, note: `${fmtVol(m.totalGinMl)} needed` });
-      if (m.totalVodkaMl > 0) liquor.push({ id: 'liq-vodka', text: `${fmtBottles(m.totalVodkaMl)} vodka`, note: `${fmtVol(m.totalVodkaMl)} needed` });
-      if (m.appleApricot > 0) liquor.push({ id: 'liq-apricot', text: `${fmtVol(m.appleApricot)} apricot brandy` });
-      if (m.appleTriple > 0) liquor.push({ id: 'liq-triple', text: `${fmtBottles(m.appleTriple)} triple sec` });
-      if (m.lilletBottles > 0) liquor.push({ id: 'liq-lillet', text: `${m.lilletBottles} × 750 ml Lillet Blanc` });
-      if (m.c > 0) liquor.push({ id: 'liq-absinthe', text: `1 bottle absinthe`, note: `${m.c} dashes needed` });
-
-      const groceries = [];
-      if (m.ciderGal > 0) groceries.push({ id: 'groc-cider', text: `${m.ciderGal} gal apple cider` });
-      if (m.naCordial > 0) groceries.push({ id: 'groc-elderflower', text: `${fmtVol(m.naCordial)} elderflower cordial / syrup` });
-      if (m.sodaL > 0) groceries.push({ id: 'groc-soda', text: `${m.sodaL} L club soda` });
-      if (m.mintBunches > 0) groceries.push({ id: 'groc-mint', text: `${m.mintBunches} bunches fresh mint` });
-      if (m.lemonsCount > 0) groceries.push({ id: 'groc-lemons', text: `~${m.lemonsCount} lemons (${fmtVol(m.totalLemonMl)} juice)` });
-      if (m.totalSimpleMl > 0) groceries.push({ id: 'groc-sugar', text: `${m.sugarKg} kg white sugar` });
-
-      const dispensers = [
-        m.a > 0 ? `Apple (${fmtGal(m.appleVol)})` : null,
-        m.l > 0 ? `Lady in Blue (${fmtGal(m.lVolDiluted)})` : null,
-        m.f > 0 ? `French 75 base (${fmtGal(m.fBase)})` : null,
-        m.c > 0 ? `Corpse Reviver (${fmtGal(m.cVolDiluted)})` : null,
-        m.na > 0 ? `Elderflower NA (${fmtGal(m.naVol)})` : null,
-      ].filter(Boolean).join(', ');
-
-      const supplies = [
-        { id: 'sup-ice', text: 'Ice + coolers' },
-        { id: 'sup-cups', text: `${Math.ceil(m.totalDrinks / 50) * 50}+ cups / flutes` },
-        ...(dispensers ? [{ id: 'sup-disp', text: `Dispensers/pitchers: ${dispensers}` }] : []),
-      ];
-
-      const shoppingEl = document.getElementById('shopping');
-      shoppingEl.innerHTML =
-        renderListSection('On hand', onHand) +
-        renderListSection('Liquor store', liquor) +
-        renderListSection('Groceries', groceries) +
-        renderListSection('Supplies', supplies);
-
-      shoppingEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-        cb.addEventListener('change', () => {
-          checks[cb.dataset.id] = cb.checked;
-          cb.closest('.item').classList.toggle('checked', cb.checked);
-          save();
-        });
+    document.querySelectorAll('#shopping input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        state[cb.dataset.id] = cb.checked;
+        cb.closest('.item').classList.toggle('checked', cb.checked);
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
       });
-
-      const cards = [];
-      if (m.a > 0) {
-        cards.push(recipeCard('Everlasting Apple', '#c2410c', `${m.a} servings · ${fmtGal(m.appleVol)}`, [
-          `${fmtVol(m.appleCider)} apple cider`,
-          `${fmtVol(m.appleApricot)} apricot brandy`,
-          `${fmtVol(m.appleTriple)} triple sec`,
-          `${fmtVol(m.appleLemon)} lemon juice`,
-        ]));
-      }
-      if (m.f > 0) {
-        cards.push(recipeCard('French 75', '#ca8a04', `${m.f} servings · ${m.fBottles} bottles`, [
-          `${fmtVol(m.fSpirit)} ${spirits.f75}`,
-          `${fmtVol(m.fLemon)} lemon juice`,
-          `${fmtVol(m.fSimple)} simple syrup`,
-          { sub: `Batch 1:2 with champagne in waves (375 ml base per 750 ml bottle)` },
-        ]));
-      }
-      if (m.l > 0) {
-        cards.push(recipeCard('Lady in Blue', '#4338ca', `${m.l} servings · ${fmtGal(m.lVolDiluted)}`, [
-          `${fmtVol(m.lSpirit)} ${spirits.lady}`,
-          `${fmtVol(m.lLemon)} lemon juice`,
-          `${fmtVol(m.lCuracao)} blue curaçao`,
-          `${fmtVol(m.lViolette)} crème de violette`,
-          `${fmtVol(m.lSimple)} simple syrup`,
-          `½–1 tsp orange flower or rose water`,
-          { sub: `+ ${fmtVol(m.lWater)} cold water if serving neat` },
-        ]));
-      }
-      if (m.c > 0) {
-        cards.push(recipeCard('Corpse Reviver # Blue', '#0284c7', `${m.c} servings · ${fmtGal(m.cVolDiluted)}`, [
-          `${fmtVol(m.cPart)} gin`,
-          `${fmtVol(m.cPart)} Lillet Blanc`,
-          `${fmtVol(m.cPart)} blue curaçao`,
-          `${fmtVol(m.cPart)} lemon juice`,
-          `${m.c} dashes absinthe`,
-          { sub: `+ ${fmtVol(m.cWater)} cold water if serving neat` },
-        ]));
-      }
-      if (m.na > 0) {
-        cards.push(recipeCard('Elderflower Spritz (NA)', '#15803d', `${m.na} servings · ${fmtGal(m.naVol)}`, [
-          `${fmtVol(m.naCordial)} elderflower cordial / syrup`,
-          `${fmtVol(m.naLemon)} lemon juice`,
-          `${fmtVol(m.naSoda)} club soda`,
-          `${m.mintBunches} bunches fresh mint (lightly bruised)`,
-          { sub: `Based on your Hugo Spritz — add chilled club soda in waves so it stays fizzy` },
-        ]));
-      }
-      document.getElementById('batch-body').innerHTML = cards.join('');
-
-      document.getElementById('prep-list').innerHTML = `
-        <li><strong>Night before:</strong> Simmer ${m.sugarKg} kg sugar + ${m.simpleWaterL} L water → ${fmtVol(m.totalSimpleMl)} simple syrup. Chill all ${m.totalBubblyBottles} champagne bottles, cider, and club soda.</li>
-        <li><strong>Day of:</strong> Juice ~${m.lemonsCount} lemons (${fmtVol(m.totalLemonMl)}). Batch bases; top French 75 with champagne and Elderflower NA with club soda in waves so they stay bubbly. Taste-test floral water + absinthe.</li>
-      `;
-    }
-
-    document.getElementById('reset-btn').addEventListener('click', () => {
-      counts = { ...DEFAULTS };
-      spirits = { ...DEFAULT_SPIRITS };
-      checks = { 'have-violette': true, 'have-curacao': true };
-      save();
-      renderControls();
-      renderData();
     });
 
-    renderControls();
-    renderData();
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      state = { ...DEFAULTS };
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+      sync();
+    });
+
+    sync();
   </script>
 </body>
 </html>
