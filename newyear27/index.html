@@ -306,11 +306,11 @@
 
   <script>
     const DEFAULTS = {
-      apple: 82,
+      apple: 50,
       f75: 50,
-      lady: 50,
-      corpse: 33,
-      na: 40,
+      lady: 38,
+      corpse: 25,
+      na: 35,
       champagne: 30,
     };
 
@@ -328,9 +328,9 @@
       { key: 'champagne', name: 'Champagne pours',    color: '#92400e', step: 5 },
     ];
 
-    const STORE_COUNTS = 'ny27-counts-v4';
-    const STORE_SPIRITS = 'ny27-spirits-v4';
-    const STORE_CHECKS = 'ny27-checks-v4';
+    const STORE_COUNTS = 'ny27-counts-v5';
+    const STORE_SPIRITS = 'ny27-spirits-v5';
+    const STORE_CHECKS = 'ny27-checks-v5';
 
     let counts = { ...DEFAULTS };
     let spirits = { ...DEFAULT_SPIRITS };
@@ -369,6 +369,15 @@
       return g.toFixed(1).replace(/\.0$/, '') + ' gal';
     }
 
+    function fmtBottles(ml) {
+      if (ml <= 0) return '';
+      if (ml <= 750) return '1 × 750 ml';
+      if (ml <= 1000) return '1 × 1 L';
+      if (ml <= 1750) return '1 × 1.75 L';
+      if (ml <= 2500) return '1 × 1.75 L + 1 × 750 ml';
+      return `${Math.ceil(ml / 1750)} × 1.75 L`;
+    }
+
     function calc() {
       const a = Math.max(0, Number(counts.apple) || 0);
       const f = Math.max(0, Number(counts.f75) || 0);
@@ -377,8 +386,8 @@
       const na = Math.max(0, Number(counts.na) || 0);
       const ch = Math.max(0, Number(counts.champagne) || 0);
 
-      // Everlasting Apple (82 = 5.25 / 3.5 / 1.75 / 1.75 L)
-      const aUnit = (a / 82) * 1750;
+      // Everlasting Apple: 3:2:1:1 scaled cleanly so 50 servings = 3 L / 2 L / 1 L / 1 L (140 ml each)
+      const aUnit = (a / 50) * 1000;
       const appleCider = aUnit * 3;
       const appleApricot = aUnit * 2;
       const appleTriple = aUnit;
@@ -442,10 +451,10 @@
 
       const estCost = Math.round(
         totalBubblyBottles * 6 +
-        ginHandles * 21 +
-        vodkaHandles * 18 +
+        (totalGinMl / 1000) * 13 +
+        (totalVodkaMl / 1000) * 11 +
         (appleApricot / 1000) * 14 +
-        tripleHandles * 14 +
+        (appleTriple / 1000) * 10 +
         lilletBottles * 22 +
         (c > 0 ? 15 : 0) +
         ciderGal * 7 +
@@ -571,10 +580,10 @@
 
       const liquor = [];
       if (m.totalBubblyBottles > 0) liquor.push({ id: 'liq-champagne', text: `${m.totalBubblyBottles} × 750 ml bottom-shelf champagne (~$6/bottle)` });
-      if (m.ginHandles > 0) liquor.push({ id: 'liq-gin', text: `${m.ginHandles} × 1.75 L dry gin`, note: `${fmtVol(m.totalGinMl)} needed` });
-      if (m.vodkaHandles > 0) liquor.push({ id: 'liq-vodka', text: `${m.vodkaHandles} × 1.75 L vodka`, note: `${fmtVol(m.totalVodkaMl)} needed` });
+      if (m.totalGinMl > 0) liquor.push({ id: 'liq-gin', text: `${fmtBottles(m.totalGinMl)} dry gin`, note: `${fmtVol(m.totalGinMl)} needed` });
+      if (m.totalVodkaMl > 0) liquor.push({ id: 'liq-vodka', text: `${fmtBottles(m.totalVodkaMl)} vodka`, note: `${fmtVol(m.totalVodkaMl)} needed` });
       if (m.appleApricot > 0) liquor.push({ id: 'liq-apricot', text: `${fmtVol(m.appleApricot)} apricot brandy` });
-      if (m.tripleHandles > 0) liquor.push({ id: 'liq-triple', text: `${m.tripleHandles} × 1.75 L triple sec` });
+      if (m.appleTriple > 0) liquor.push({ id: 'liq-triple', text: `${fmtBottles(m.appleTriple)} triple sec` });
       if (m.lilletBottles > 0) liquor.push({ id: 'liq-lillet', text: `${m.lilletBottles} × 750 ml Lillet Blanc` });
       if (m.c > 0) liquor.push({ id: 'liq-absinthe', text: `1 bottle absinthe`, note: `${m.c} dashes needed` });
 
