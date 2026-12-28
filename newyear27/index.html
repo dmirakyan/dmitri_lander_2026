@@ -627,11 +627,6 @@
           { sub: `+ ${fmtVol(m.cWater)} cold water if serving neat` },
         ]));
       }
-      if (m.ch > 0) {
-        cards.push(recipeCard('Champagne pours', '#92400e', `${m.ch} pours`, [
-          `${m.chBottles} × 750 ml chilled champagne`,
-        ]));
-      }
       document.getElementById('batch-body').innerHTML = cards.join('');
 
       document.getElementById('prep-list').innerHTML = `
