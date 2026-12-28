@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <meta name="referrer" content="no-referrer" />
+  <title>NYE ’27 · Cocktails</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --card: #ffffff;
+      --ink: #141413;
+      --muted: #6b6963;
+      --line: #e7e4dc;
+      --accent: #1d4ed8;
+      --gold: #b45309;
+      --apple: #c2410c;
+      --blue: #0284c7;
+      --violet: #4338ca;
+      --done: #9a978f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 28px;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .summary {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .summary strong { color: var(--ink); }
+    h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+      margin: 28px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h3 {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 18px 0 8px;
+    }
+    .reset-btn {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      background: none;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 3px 9px;
+      cursor: pointer;
+    }
+    .reset-btn:hover { color: var(--ink); border-color: var(--ink); }
+
+    /* Drink counters */
+    .drinks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+      gap: 8px;
+    }
+    .drink-pill {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .drink-name {
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stepper button {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+    }
+    .stepper button:hover { border-color: var(--ink); }
+    .stepper input {
+      width: 48px;
+      text-align: center;
+      font: inherit;
+      font-weight: 700;
+      font-size: 15px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink);
+      padding: 2px;
+      -moz-appearance: textfield;
+    }
+    .stepper input::-webkit-outer-spin-button,
+    .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .stepper input:focus { outline: none; border-color: var(--ink); background: var(--bg); }
+
+    /* Checklist */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 4px 16px 14px;
+    }
+    .list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .list li {
+      border-bottom: 1px solid #f2f0ea;
+    }
+    .list li:last-child { border-bottom: none; }
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .item input[type="checkbox"] {
+      margin: 2px 0 0;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--ink);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .item.checked .label {
+      text-decoration: line-through;
+      color: var(--done);
+    }
+    .note {
+      color: var(--muted);
+      font-size: 13px;
+      margin-left: 6px;
+    }
+
+    /* Batch table */
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fdfcfa;
+    }
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid #f2f0ea;
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    td.num {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .mix-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    /* Prep */
+    .prep {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .prep strong { font-weight: 600; }
+
+    @media (max-width: 560px) {
+      h1 { font-size: 24px; }
+      .drinks { grid-template-columns: repeat(2, 1fr); }
+      td, th { padding: 9px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🍾 NYE ’27 Cocktails</h1>
+      <div class="summary" id="summary">100 guests · <strong>253 drinks</strong> · ~$330</div>
+    </header>
+
+    <div class="drinks" id="controls" aria-label="Serving counts"></div>
+
+    <h2>
+      Shopping list
+      <button class="reset-btn" id="reset-btn" type="button">Reset</button>
+    </h2>
+    <div class="card" id="shopping"></div>
+
+    <h2>Batch plan</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Drink</th>
+            <th>Servings</th>
+            <th>Mix</th>
+          </tr>
+        </thead>
+        <tbody id="batch-body"></tbody>
+      </table>
+    </div>
+
+    <h2>Prep</h2>
+    <ul class="prep" id="prep-list"></ul>
+  </div>
+
+  <script>
+    const DEFAULTS = {
+      apple: 82,
+      f75: 75,
+      lady: 50,
+      corpse: 16,
+      champagne: 30,
+    };
+
+    const DRINKS = [
+      { key: 'apple',     name: 'Everlasting Apple', color: '#c2410c', step: 5 },
+      { key: 'f75',       name: 'French 75',         color: '#ca8a04', step: 5 },
+      { key: 'lady',      name: 'Lady in Blue',      color: '#4338ca', step: 5 },
+      { key: 'corpse',    name: 'Corpse Reviver #B', color: '#0284c7', step: 4 },
+      { key: 'champagne', name: 'Champagne pours',   color: '#92400e', step: 5 },
+    ];
+
+    const STORE_COUNTS = 'ny27-counts-v1';
+    const STORE_CHECKS = 'ny27-checks-v1';
+
+    let counts = { ...DEFAULTS };
+    let checks = { 'have-violette': true, 'have-curacao': true };
+
+    try {
+      const savedCounts = JSON.parse(localStorage.getItem(STORE_COUNTS) || 'null');
+      if (savedCounts && typeof savedCounts === 'object') counts = { ...DEFAULTS, ...savedCounts };
+      const savedChecks = JSON.parse(localStorage.getItem(STORE_CHECKS) || 'null');
+      if (savedChecks && typeof savedChecks === 'object') checks = savedChecks;
+    } catch {}
+
+    function save() {
+      try {
+        localStorage.setItem(STORE_COUNTS, JSON.stringify(counts));
+        localStorage.setItem(STORE_CHECKS, JSON.stringify(checks));
+      } catch {}
+    }
+
+    function fmtVol(ml) {
+      if (ml === 0) return '0 ml';
+      if (ml >= 1000) {
+        const l = ml / 1000;
+        const rounded = Math.round(l * 1000) / 1000;
+        return (Number.isInteger(rounded) ? rounded : Number(rounded.toFixed(3))) + ' L';
+      }
+      return Math.round(ml) + ' ml';
+    }
+
+    function fmtGal(ml) {
+      const g = ml / 3785.41;
+      if (g < 0.75) return Math.max(1, Math.round(g * 4)) + ' qt';
+      return g.toFixed(1).replace(/\.0$/, '') + ' gal';
+    }
+
+    function calc() {
+      const a = Math.max(0, Number(counts.apple) || 0);
+      const f = Math.max(0, Number(counts.f75) || 0);
+      const l = Math.max(0, Number(counts.lady) || 0);
+      const c = Math.max(0, Number(counts.corpse) || 0);
+      const ch = Math.max(0, Number(counts.champagne) || 0);
+
+      // Everlasting Apple: 3:2:1:1 scaled cleanly so 82 servings = 5.25 / 3.5 / 1.75 / 1.75 L
+      const aUnit = (a / 82) * 1750;
+      const appleCider = aUnit * 3;
+      const appleApricot = aUnit * 2;
+      const appleTriple = aUnit;
+      const appleLemon = aUnit;
+      const appleVol = aUnit * 7;
+
+      // French 75 (classic batched 1:2 with champagne in waves)
+      const fGin = f * 30;
+      const fLemon = f * 15;
+      const fSimple = f * 15;
+      const fBubbly = f * 120;
+      const fBase = fGin + fLemon + fSimple;
+      const fBottles = Math.ceil(fBubbly / 750);
+
+      // Lady in Blue (After Dark, no maraschino)
+      const lGin = l * 45;
+      const lLemon = l * 22.5;
+      const lCuracao = l * 15;
+      const lViolette = l * 7.5;
+      const lSimple = l * 7.5;
+      const lWater = l * 20;
+      const lVolDiluted = lGin + lLemon + lCuracao + lViolette + lSimple + lWater;
+
+      // Corpse Reviver No. Blue (3/4 oz equal parts)
+      const cPart = c * 22.5;
+      const cWater = c * 20;
+      const cVolDiluted = cPart * 4 + cWater;
+
+      // Standalone champagne pours (5 oz)
+      const chBubbly = ch * 150;
+      const chBottles = Math.ceil(chBubbly / 750);
+
+      // Consolidated totals
+      const totalDrinks = a + f + l + c + ch;
+      const totalBubblyBottles = fBottles + chBottles;
+      const totalGinMl = fGin + lGin + cPart;
+      const ginHandles = Math.ceil(totalGinMl / 1750);
+      const tripleHandles = Math.ceil(appleTriple / 1750);
+      const totalCuracaoMl = lCuracao + cPart;
+      const lilletBottles = cPart > 0 ? Math.ceil(cPart / 750) : 0;
+      const totalLemonMl = appleLemon + fLemon + lLemon + cPart;
+      const lemonsCount = Math.round(totalLemonMl / 30);
+      const ciderGal = Math.ceil(appleCider / 3785.41);
+      const totalSimpleMl = fSimple + lSimple;
+      const sugarKg = Math.max(0.25, Math.round((totalSimpleMl / 1500) * 4) / 4);
+      const simpleWaterL = Math.max(0.25, Math.round((totalSimpleMl / 1500) * 4) / 4);
+
+      // Ballpark cost (excluding on-hand violette & blue curacao)
+      const estCost = Math.round(
+        totalBubblyBottles * 6 +
+        ginHandles * 21 +
+        (appleApricot / 1000) * 14 +
+        tripleHandles * 14 +
+        lilletBottles * 22 +
+        (c > 0 ? 15 : 0) +
+        ciderGal * 7 +
+        lemonsCount * 0.25 +
+        sugarKg * 3
+      );
+
+      return {
+        a, f, l, c, ch, totalDrinks, estCost,
+        appleCider, appleApricot, appleTriple, appleLemon, appleVol,
+        fGin, fLemon, fSimple, fBubbly, fBase, fBottles,
+        lGin, lLemon, lCuracao, lViolette, lSimple, lWater, lVolDiluted,
+        cPart, cWater, cVolDiluted,
+        chBottles, totalBubblyBottles,
+        totalGinMl, ginHandles, tripleHandles,
+        totalCuracaoMl, lilletBottles,
+        totalLemonMl, lemonsCount, ciderGal, totalSimpleMl, sugarKg, simpleWaterL,
+      };
+    }
+
+    function renderControls() {
+      const root = document.getElementById('controls');
+      root.innerHTML = '';
+      for (const d of DRINKS) {
+        const pill = document.createElement('div');
+        pill.className = 'drink-pill';
+        pill.innerHTML = `
+          <div class="drink-name"><span class="dot" style="background:${d.color}"></span>${d.name}</div>
+          <div class="stepper">
+            <button type="button" data-k="${d.key}" data-d="${-d.step}" aria-label="Decrease ${d.name}">−</button>
+            <input type="number" min="0" max="500" value="${counts[d.key]}" data-k="${d.key}" aria-label="${d.name} servings" />
+            <button type="button" data-k="${d.key}" data-d="${d.step}" aria-label="Increase ${d.name}">+</button>
+          </div>
+        `;
+        root.appendChild(pill);
+      }
+
+      root.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.k;
+          const delta = Number(btn.dataset.d);
+          counts[k] = Math.max(0, (Number(counts[k]) || 0) + delta);
+          root.querySelector(`input[data-k="${k}"]`).value = counts[k];
+          save();
+          renderData();
+        });
+      });
+
+      root.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          counts[inp.dataset.k] = Math.max(0, Number(inp.value) || 0);
+          save();
+          renderData();
+        });
+      });
+    }
+
+    function renderListSection(title, items) {
+      if (!items.length) return '';
+      const rows = items.map(it => {
+        const checked = !!checks[it.id];
+        return `
+          <li>
+            <label class="item ${checked ? 'checked' : ''}">
+              <input type="checkbox" data-id="${it.id}" ${checked ? 'checked' : ''} />
+              <span class="label">${it.text}${it.note ? `<span class="note">${it.note}</span>` : ''}</span>
+            </label>
+          </li>
+        `;
+      }).join('');
+      return `<h3>${title}</h3><ul class="list">${rows}</ul>`;
+    }
+
+    function renderData() {
+      const m = calc();
+      const perDrink = m.totalDrinks > 0 ? (m.estCost / m.totalDrinks).toFixed(2) : '0.00';
+      document.getElementById('summary').innerHTML =
+        `100 guests · <strong>${m.totalDrinks} drinks</strong> · ~$${m.estCost} ($${perDrink}/drink)`;
+
+      const onHand = [];
+      if (m.lViolette > 0) onHand.push({ id: 'have-violette', text: `Crème de violette (${fmtVol(m.lViolette)})` });
+      if (m.totalCuracaoMl > 0) onHand.push({ id: 'have-curacao', text: `Blue curaçao (${fmtVol(m.totalCuracaoMl)})` });
+      if (m.l > 0) onHand.push({ id: 'have-floral', text: `Orange flower or rose water (½–1 tsp)` });
+
+      const liquor = [];
+      if (m.totalBubblyBottles > 0) liquor.push({ id: 'liq-champagne', text: `${m.totalBubblyBottles} × 750 ml bottom-shelf champagne (~$6/bottle)` });
+      if (m.ginHandles > 0) liquor.push({ id: 'liq-gin', text: `${m.ginHandles} × 1.75 L dry gin`, note: 'need 2 more' });
+      if (m.appleApricot > 0) liquor.push({ id: 'liq-apricot', text: `${fmtVol(m.appleApricot)} apricot brandy` });
+      if (m.tripleHandles > 0) liquor.push({ id: 'liq-triple', text: `${m.tripleHandles} × 1.75 L triple sec`, note: 'need 1 more' });
+      if (m.lilletBottles > 0) liquor.push({ id: 'liq-lillet', text: `${m.lilletBottles} × 750 ml Lillet Blanc` });
+      if (m.c > 0) liquor.push({ id: 'liq-absinthe', text: `1 bottle absinthe`, note: `${m.c} dashes needed` });
+
+      const groceries = [];
+      if (m.ciderGal > 0) groceries.push({ id: 'groc-cider', text: `${m.ciderGal} gal apple cider` });
+      if (m.lemonsCount > 0) groceries.push({ id: 'groc-lemons', text: `~${m.lemonsCount} lemons (${fmtVol(m.totalLemonMl)} juice)` });
+      if (m.totalSimpleMl > 0) groceries.push({ id: 'groc-sugar', text: `${m.sugarKg} kg white sugar` });
+
+      const dispensers = [
+        m.a > 0 ? `Apple (${fmtGal(m.appleVol)})` : null,
+        m.l > 0 ? `Lady in Blue (${fmtGal(m.lVolDiluted)})` : null,
+        m.f > 0 ? `French 75 base (${fmtGal(m.fBase)})` : null,
+        m.c > 0 ? `Corpse Reviver (${fmtGal(m.cVolDiluted)})` : null,
+      ].filter(Boolean).join(', ');
+
+      const supplies = [
+        { id: 'sup-ice', text: 'Ice + coolers' },
+        { id: 'sup-cups', text: `${Math.ceil(m.totalDrinks / 50) * 50}+ cups / flutes` },
+        ...(dispensers ? [{ id: 'sup-disp', text: `Dispensers/pitchers: ${dispensers}` }] : []),
+      ];
+
+      const shoppingEl = document.getElementById('shopping');
+      shoppingEl.innerHTML =
+        renderListSection('On hand', onHand) +
+        renderListSection('Liquor store', liquor) +
+        renderListSection('Groceries', groceries) +
+        renderListSection('Supplies', supplies);
+
+      shoppingEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          checks[cb.dataset.id] = cb.checked;
+          cb.closest('.item').classList.toggle('checked', cb.checked);
+          save();
+        });
+      });
+
+      const batchRows = [];
+      if (m.a > 0) {
+        batchRows.push(`
+          <tr>
+            <td><strong>Everlasting Apple</strong></td>
+            <td class="num">${m.a}</td>
+            <td><div class="mix-lines">
+              <span>${fmtVol(m.appleCider)} apple cider</span>
+              <span>${fmtVol(m.appleApricot)} apricot brandy</span>
+              <span>${fmtVol(m.appleTriple)} triple sec</span>
+              <span>${fmtVol(m.appleLemon)} lemon juice</span>
+            </div></td>
+          </tr>
+        `);
+      }
+      if (m.f > 0) {
+        batchRows.push(`
+          <tr>
+            <td><strong>French 75</strong></td>
+            <td class="num">${m.f}</td>
+            <td><div class="mix-lines">
+              <span>${fmtVol(m.fGin)} gin · ${fmtVol(m.fLemon)} lemon · ${fmtVol(m.fSimple)} simple</span>
+              <span class="sub">Batch 1:2 with champagne in waves (375 ml base per 750 ml bottle; ${m.fBottles} bottles total)</span>
+            </div></td>
+          </tr>
+        `);
+      }
+      if (m.l > 0) {
+        batchRows.push(`
+          <tr>
+            <td><strong>Lady in Blue</strong></td>
+            <td class="num">${m.l}</td>
+            <td><div class="mix-lines">
+              <span>${fmtVol(m.lGin)} gin · ${fmtVol(m.lLemon)} lemon · ${fmtVol(m.lCuracao)} blue curaçao</span>
+              <span>${fmtVol(m.lViolette)} crème de violette · ${fmtVol(m.lSimple)} simple · ½–1 tsp floral water</span>
+              <span class="sub">+ ${fmtVol(m.lWater)} cold water if serving neat</span>
+            </div></td>
+          </tr>
+        `);
+      }
+      if (m.c > 0) {
+        batchRows.push(`
+          <tr>
+            <td><strong>Corpse Reviver # Blue</strong></td>
+            <td class="num">${m.c}</td>
+            <td><div class="mix-lines">
+              <span>${fmtVol(m.cPart)} each: gin, Lillet Blanc, blue curaçao, lemon</span>
+              <span>${m.c} dashes absinthe</span>
+              <span class="sub">+ ${fmtVol(m.cWater)} cold water if serving neat</span>
+            </div></td>
+          </tr>
+        `);
+      }
+      if (m.ch > 0) {
+        batchRows.push(`
+          <tr>
+            <td><strong>Champagne pours</strong></td>
+            <td class="num">${m.ch}</td>
+            <td>${m.chBottles} × 750 ml chilled champagne</td>
+          </tr>
+        `);
+      }
+      document.getElementById('batch-body').innerHTML = batchRows.join('');
+
+      document.getElementById('prep-list').innerHTML = `
+        <li><strong>Night before:</strong> Simmer ${m.sugarKg} kg sugar + ${m.simpleWaterL} L water → ${fmtVol(m.totalSimpleMl)} simple syrup. Chill all ${m.totalBubblyBottles} champagne bottles + cider.</li>
+        <li><strong>Day of:</strong> Juice ~${m.lemonsCount} lemons (${fmtVol(m.totalLemonMl)}). Batch bases; mix French 75 with champagne in waves (375 ml base + 1 bottle). Taste-test floral water + absinthe.</li>
+      `;
+    }
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      counts = { ...DEFAULTS };
+      checks = { 'have-violette': true, 'have-curacao': true };
+      save();
+      renderControls();
+      renderData();
+    });
+
+    renderControls();
+    renderData();
+  </script>
+</body>
+</html>
