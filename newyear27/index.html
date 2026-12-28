@@ -324,13 +324,13 @@
       { key: 'f75',       name: 'French 75',          color: '#ca8a04', step: 5, swappable: true },
       { key: 'lady',      name: 'Lady in Blue',       color: '#4338ca', step: 5, swappable: true },
       { key: 'corpse',    name: 'Corpse Reviver #B',  color: '#0284c7', step: 5 },
-      { key: 'na',        name: 'Apple-Ginger (NA)',  color: '#15803d', step: 5 },
+      { key: 'na',        name: 'Elderflower Spritz (NA)', color: '#15803d', step: 5 },
       { key: 'champagne', name: 'Champagne pours',    color: '#92400e', step: 5 },
     ];
 
-    const STORE_COUNTS = 'ny27-counts-v3';
-    const STORE_SPIRITS = 'ny27-spirits-v3';
-    const STORE_CHECKS = 'ny27-checks-v3';
+    const STORE_COUNTS = 'ny27-counts-v4';
+    const STORE_SPIRITS = 'ny27-spirits-v4';
+    const STORE_CHECKS = 'ny27-checks-v4';
 
     let counts = { ...DEFAULTS };
     let spirits = { ...DEFAULT_SPIRITS };
@@ -407,11 +407,11 @@
       const cWater = c * 20;
       const cVolDiluted = cPart * 4 + cWater;
 
-      // Apple-Ginger Spritz (NA) — 3 parts cider, 2 parts ginger beer, 0.5 part lemon (137.5 ml/serving)
-      const naCider = na * 75;
-      const naGinger = na * 50;
+      // Elderflower Spritz (NA) — Hugo Spritz NA: elderflower cordial + lemon + club soda + mint (150 ml/serving)
+      const naCordial = na * 25;
       const naLemon = na * 12.5;
-      const naVol = naCider + naGinger + naLemon;
+      const naSoda = na * 112.5;
+      const naVol = naCordial + naLemon + naSoda;
 
       // Standalone champagne pours
       const chBubbly = ch * 150;
@@ -432,9 +432,10 @@
       const lilletBottles = cPart > 0 ? Math.ceil(cPart / 750) : 0;
       const totalLemonMl = appleLemon + fLemon + lLemon + cPart + naLemon;
       const lemonsCount = Math.round(totalLemonMl / 30);
-      const totalCiderMl = appleCider + naCider;
+      const totalCiderMl = appleCider;
       const ciderGal = totalCiderMl > 0 ? Math.ceil(totalCiderMl / 3785.41) : 0;
-      const gingerL = naGinger > 0 ? Math.ceil(naGinger / 1000) : 0;
+      const sodaL = naSoda > 0 ? Math.ceil(naSoda / 1000) : 0;
+      const mintBunches = na > 0 ? Math.max(1, Math.ceil(na / 20)) : 0;
       const totalSimpleMl = fSimple + lSimple;
       const sugarKg = Math.max(0.25, Math.round((totalSimpleMl / 1500) * 4) / 4);
       const simpleWaterL = Math.max(0.25, Math.round((totalSimpleMl / 1500) * 4) / 4);
@@ -448,7 +449,9 @@
         lilletBottles * 22 +
         (c > 0 ? 15 : 0) +
         ciderGal * 7 +
-        gingerL * 4 +
+        (naCordial / 500) * 8 +
+        sodaL * 1.5 +
+        mintBunches * 3 +
         lemonsCount * 0.25 +
         sugarKg * 3
       );
@@ -459,11 +462,11 @@
         fSpirit, fLemon, fSimple, fBubbly, fBase, fBottles,
         lSpirit, lLemon, lCuracao, lViolette, lSimple, lWater, lVolDiluted,
         cPart, cWater, cVolDiluted,
-        naCider, naGinger, naLemon, naVol,
+        naCordial, naLemon, naSoda, naVol, sodaL, mintBunches,
         chBottles, totalBubblyBottles,
         totalGinMl, ginHandles, totalVodkaMl, vodkaHandles, tripleHandles,
         totalCuracaoMl, lilletBottles,
-        totalLemonMl, lemonsCount, totalCiderMl, ciderGal, gingerL,
+        totalLemonMl, lemonsCount, totalCiderMl, ciderGal,
         totalSimpleMl, sugarKg, simpleWaterL,
       };
     }
@@ -576,8 +579,10 @@
       if (m.c > 0) liquor.push({ id: 'liq-absinthe', text: `1 bottle absinthe`, note: `${m.c} dashes needed` });
 
       const groceries = [];
-      if (m.ciderGal > 0) groceries.push({ id: 'groc-cider', text: `${m.ciderGal} gal apple cider`, note: `${fmtVol(m.totalCiderMl)} needed` });
-      if (m.gingerL > 0) groceries.push({ id: 'groc-ginger', text: `${m.gingerL} L ginger beer` });
+      if (m.ciderGal > 0) groceries.push({ id: 'groc-cider', text: `${m.ciderGal} gal apple cider` });
+      if (m.naCordial > 0) groceries.push({ id: 'groc-elderflower', text: `${fmtVol(m.naCordial)} elderflower cordial / syrup` });
+      if (m.sodaL > 0) groceries.push({ id: 'groc-soda', text: `${m.sodaL} L club soda` });
+      if (m.mintBunches > 0) groceries.push({ id: 'groc-mint', text: `${m.mintBunches} bunches fresh mint` });
       if (m.lemonsCount > 0) groceries.push({ id: 'groc-lemons', text: `~${m.lemonsCount} lemons (${fmtVol(m.totalLemonMl)} juice)` });
       if (m.totalSimpleMl > 0) groceries.push({ id: 'groc-sugar', text: `${m.sugarKg} kg white sugar` });
 
@@ -586,7 +591,7 @@
         m.l > 0 ? `Lady in Blue (${fmtGal(m.lVolDiluted)})` : null,
         m.f > 0 ? `French 75 base (${fmtGal(m.fBase)})` : null,
         m.c > 0 ? `Corpse Reviver (${fmtGal(m.cVolDiluted)})` : null,
-        m.na > 0 ? `Apple-Ginger NA (${fmtGal(m.naVol)})` : null,
+        m.na > 0 ? `Elderflower NA (${fmtGal(m.naVol)})` : null,
       ].filter(Boolean).join(', ');
 
       const supplies = [
@@ -649,18 +654,19 @@
         ]));
       }
       if (m.na > 0) {
-        cards.push(recipeCard('Apple-Ginger Spritz (NA)', '#15803d', `${m.na} servings · ${fmtGal(m.naVol)}`, [
-          `${fmtVol(m.naCider)} apple cider`,
-          `${fmtVol(m.naGinger)} ginger beer`,
+        cards.push(recipeCard('Elderflower Spritz (NA)', '#15803d', `${m.na} servings · ${fmtGal(m.naVol)}`, [
+          `${fmtVol(m.naCordial)} elderflower cordial / syrup`,
           `${fmtVol(m.naLemon)} lemon juice`,
-          { sub: `Add ginger beer right before serving so it stays fizzy` },
+          `${fmtVol(m.naSoda)} club soda`,
+          `${m.mintBunches} bunches fresh mint (lightly bruised)`,
+          { sub: `Based on your Hugo Spritz — add chilled club soda in waves so it stays fizzy` },
         ]));
       }
       document.getElementById('batch-body').innerHTML = cards.join('');
 
       document.getElementById('prep-list').innerHTML = `
-        <li><strong>Night before:</strong> Simmer ${m.sugarKg} kg sugar + ${m.simpleWaterL} L water → ${fmtVol(m.totalSimpleMl)} simple syrup. Chill all ${m.totalBubblyBottles} champagne bottles, cider, and ginger beer.</li>
-        <li><strong>Day of:</strong> Juice ~${m.lemonsCount} lemons (${fmtVol(m.totalLemonMl)}). Batch bases; mix French 75 with champagne in waves (375 ml base + 1 bottle) and add ginger beer to the NA spritz right before serving. Taste-test floral water + absinthe.</li>
+        <li><strong>Night before:</strong> Simmer ${m.sugarKg} kg sugar + ${m.simpleWaterL} L water → ${fmtVol(m.totalSimpleMl)} simple syrup. Chill all ${m.totalBubblyBottles} champagne bottles, cider, and club soda.</li>
+        <li><strong>Day of:</strong> Juice ~${m.lemonsCount} lemons (${fmtVol(m.totalLemonMl)}). Batch bases; top French 75 with champagne and Elderflower NA with club soda in waves so they stay bubbly. Taste-test floral water + absinthe.</li>
       `;
     }
 
