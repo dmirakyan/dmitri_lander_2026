@@ -11,6 +11,7 @@ on:
       - 'christmas/**'
       - 'newyear/**'
       - 'newyear27/**'
+      - 'newyears/**'
       - 'book/**'
       - 'broadway/**'
       - 'dates/**'
