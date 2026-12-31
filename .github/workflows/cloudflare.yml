@@ -56,8 +56,6 @@ jobs:
       - name: Build and deploy public website
         run: npm run deploy
         env:
-          CONTENT_MEDIA_KV_NAMESPACE_ID: ${{ vars.CONTENT_MEDIA_KV_NAMESPACE_ID }}
-          GALLERY_MEDIA_KEY: ${{ secrets.GALLERY_MEDIA_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: d68925a3a5c8f5a72bd103cc8d4c1135
       - name: Verify deployed pages
